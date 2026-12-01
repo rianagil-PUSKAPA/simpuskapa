@@ -181,6 +181,45 @@ enum TimeOffRequestStatus {
   rejected
 }
 
+enum HolidayCalendarStatus {
+  awaiting_official
+  draft
+  official
+}
+
+enum HolidayEventCategory {
+  national_holiday
+  collective_leave
+}
+
+model holiday_calendar_year {
+  id                    String                @id @default(uuid()) @db.VarChar(55)
+  year                  Int                   @unique
+  status                HolidayCalendarStatus @default(awaiting_official)
+  source_document_name  String?               @db.VarChar(255)
+  source_document_url   String?               @db.Text
+  issued_at             DateTime?
+  verified_at           DateTime?
+  verified_by           String?               @db.VarChar(55)
+  notes                 String?               @db.Text
+  created_at            DateTime              @default(now())
+  updated_at            DateTime              @default(now()) @updatedAt
+  events                holiday_calendar_event[]
+}
+
+model holiday_calendar_event {
+  id          String                @id @default(uuid()) @db.VarChar(55)
+  calendar_id String                @db.VarChar(55)
+  calendar    holiday_calendar_year @relation(fields: [calendar_id], references: [id], onDelete: Cascade)
+  date        DateTime              @db.Date
+  name        String                @db.VarChar(255)
+  category    HolidayEventCategory
+  created_at  DateTime              @default(now())
+  updated_at  DateTime              @default(now()) @updatedAt
+
+  @@index([calendar_id, date])
+}
+
 model time_off_request {
   id              String                @id @default(uuid()) @db.VarChar(55)
   employee        employee              @relation(fields: [employee_id], references: [id])
