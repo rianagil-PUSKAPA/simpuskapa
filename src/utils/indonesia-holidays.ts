@@ -7,10 +7,16 @@ export type IndonesiaHoliday = {
   category: IndonesiaHolidayCategory
   year: number
   source: string
+  sourceUrl: string
 }
 
 const SKB_2026 = 'SKB 3 Menteri Nomor 1497 Tahun 2025, Nomor 2 Tahun 2025, dan Nomor 5 Tahun 2025'
 const SKB_2027 = 'SKB 3 Menteri Nomor 1205 Tahun 2026, Nomor 3 Tahun 2026, dan Nomor 2 Tahun 2026'
+
+const SKB_SOURCE_URL: Record<number, string> = {
+  2026: 'https://jdih.menpan.go.id/dokumen-hukum/keputusan-bersama-menteri-agama-menteri-ketenagakerjaan-dan-menteri-pendayagunaan-aparatur-negara-2045',
+  2027: 'https://jdih.kemnaker.go.id/peraturan/detail/3089/keputusan-menteri-ketenagakerjaan-nomor-3-tahun-2026',
+}
 
 const createHoliday = (
   year: number,
@@ -25,6 +31,7 @@ const createHoliday = (
   category,
   year,
   source,
+  sourceUrl: SKB_SOURCE_URL[year],
 })
 
 /**
