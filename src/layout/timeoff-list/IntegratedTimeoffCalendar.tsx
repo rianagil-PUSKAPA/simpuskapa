@@ -578,8 +578,8 @@ export const IntegratedTimeoffCalendar = ({
               <label className="input-label">Employee</label>
               <AvatarLabelGroup
                 size="md"
-                image={selectedTimeOff.employee?.pass_photo_path?.[0]}
-                text={selectedTimeOff.employee?.full_name}
+                image={selectedTimeOff.employee?.pass_photo_path || selectedTimeOff.employee?.avatar || ''}
+                text={selectedTimeOff.employee?.full_name || 'Unknown employee'}
                 supportingText={selectedTimeOff.employee?.contract?.position}
                 statusIcon={false}
               />
@@ -632,8 +632,8 @@ export const IntegratedTimeoffCalendar = ({
               <label className="input-label">Person in Charge</label>
               <AvatarLabelGroup
                 size="sm"
-                image={selectedTimeOff.pic_employee?.pass_photo_path?.[0]}
-                text={selectedTimeOff.pic_employee?.full_name}
+                image={selectedTimeOff.pic_employee?.pass_photo_path || selectedTimeOff.pic_employee?.avatar || ''}
+                text={selectedTimeOff.pic_employee?.full_name || 'Not assigned'}
                 supportingText={selectedTimeOff.pic_employee?.email}
                 statusIcon={false}
               />
