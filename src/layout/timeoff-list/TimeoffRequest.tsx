@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { useDashboardContext } from '@/providers/DashboardProvider'
 import { BucketsEnum } from '@/shared/file.system'
 import { RoleDefinition } from '@/shared/role.access'
+import { formatTimeOffDate } from '@/shared/timeoff-date'
 import { ComboboxType, DynamicProgressType, TimeoffStatusType } from '@/types/global'
 import { employeeApi, employeeTimeOffApi, fileApi, getAllPics, getEmployeeTimeoff } from '@/utils/apiRequestHelper'
 import {
@@ -365,13 +366,13 @@ export const TimeoffRequest = ({ status: timeoffStatus }: Props) => {
         id: 'start_date',
         header: 'Start Date',
         size: 180,
-        cell: (info) => dayjs(info.renderValue()).format('dddd, DD MMMM YYYY'),
+        cell: (info) => formatTimeOffDate(info.renderValue(), 'full'),
       }),
       columnHelperEmploymentTimeoff.accessor((row) => row.end_date, {
         id: 'end_date',
         header: 'End Date',
         size: 180,
-        cell: (info) => dayjs(info.renderValue()).format('dddd, DD MMMM YYYY'),
+        cell: (info) => formatTimeOffDate(info.renderValue(), 'full'),
       }),
       columnHelperEmploymentTimeoff.accessor((row) => row.duration, {
         id: 'duration',
@@ -500,13 +501,13 @@ export const TimeoffRequest = ({ status: timeoffStatus }: Props) => {
         id: 'start_date',
         header: 'Start Date',
         size: 210,
-        cell: (info) => <p className="inline-block">{dayjs(info.renderValue()).format('dddd, DD MMMM YYYY')}</p>,
+        cell: (info) => <p className="inline-block">{formatTimeOffDate(info.renderValue(), 'full')}</p>,
       }),
       columnHelperEmploymentTimeoff.accessor((row) => row.end_date, {
         id: 'end_date',
         header: 'End Date',
         size: 210,
-        cell: (info) => <p className="inline-block">{dayjs(info.renderValue()).format('dddd, DD MMMM YYYY')}</p>,
+        cell: (info) => <p className="inline-block">{formatTimeOffDate(info.renderValue(), 'full')}</p>,
       }),
       columnHelperEmploymentTimeoff.accessor((row) => row.duration, {
         id: 'duration',
@@ -690,7 +691,7 @@ export const TimeoffRequest = ({ status: timeoffStatus }: Props) => {
                 <label className="input-label">Start Date</label>
                 <div>
                   <p className="w-36 text-gray-600">
-                    {dayjs(timeoffDataDetail?.start_date).format('dddd, DD MMMM YYYY')}
+                    {formatTimeOffDate(timeoffDataDetail?.start_date, 'full')}
                   </p>
                 </div>
               </div>
@@ -698,7 +699,7 @@ export const TimeoffRequest = ({ status: timeoffStatus }: Props) => {
                 <label className="input-label">End Date</label>
                 <div>
                   <p className="w-36 text-gray-600">
-                    {dayjs(timeoffDataDetail?.end_date).format('dddd, DD MMMM YYYY')}
+                    {formatTimeOffDate(timeoffDataDetail?.end_date, 'full')}
                   </p>
                 </div>
               </div>
@@ -712,13 +713,13 @@ export const TimeoffRequest = ({ status: timeoffStatus }: Props) => {
           <div className="flex flex-col gap-6">
             <div>
               <label className="input-label">Time Off Request Date</label>
-              <p className="text-gray-600">{dayjs(timeoffDataDetail?.created_at).format('dddd, DD MMMM YYYY')}</p>
+              <p className="text-gray-600">{formatTimeOffDate(timeoffDataDetail?.created_at, 'full')}</p>
             </div>
             <div>
               <label className="input-label">Time Off Approved Date</label>
               <p className="text-gray-600">
                 {timeoffDataDetail?.approved_at
-                  ? dayjs(timeoffDataDetail?.approved_at).format('dddd, DD MMMM YYYY')
+                  ? formatTimeOffDate(timeoffDataDetail?.approved_at, 'full')
                   : '-'}
               </p>
             </div>
