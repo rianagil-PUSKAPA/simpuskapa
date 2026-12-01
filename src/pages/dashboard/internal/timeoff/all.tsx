@@ -474,7 +474,7 @@ const TimeoffAll = () => {
   useEffect(() => {
     if (userLoggedinInformation?.employee_name) {
       const getPIC = async () => {
-        const pic = await getAllPics(userLoggedinInformation.employee_name)
+        const pic = await getAllPics()
         setPics(pic)
       }
       getPIC()
