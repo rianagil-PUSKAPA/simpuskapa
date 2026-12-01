@@ -53,6 +53,12 @@ export const HolidayCalendarManager = ({ isOpen, setIsOpen, initialYear, onSaved
     setIsLoading(true)
     setErrorMessage('')
     setFeedback('')
+    setStatus('awaiting_official')
+    setSourceDocumentName('')
+    setSourceDocumentUrl('')
+    setIssuedAt('')
+    setNotes('')
+    setEvents([])
 
     getHolidayCalendarForAdmin(year)
       .then((calendar) => {
