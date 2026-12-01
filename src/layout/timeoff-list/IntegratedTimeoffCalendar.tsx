@@ -77,6 +77,17 @@ export const IntegratedTimeoffCalendar = ({
   const [isHolidayCalendarManagerOpen, setIsHolidayCalendarManagerOpen] = useState(false)
   const [holidayCalendarReloadKey, setHolidayCalendarReloadKey] = useState(0)
 
+  useEffect(() => {
+    const refreshHolidayCalendar = () => setHolidayCalendarReloadKey((current) => current + 1)
+    const intervalId = window.setInterval(refreshHolidayCalendar, 5 * 60 * 1000)
+
+    window.addEventListener('focus', refreshHolidayCalendar)
+    return () => {
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshHolidayCalendar)
+    }
+  }, [])
+
   const monthDate = activeView === 'week' ? selectedDate : dayjs(filtrationDate[0] || selectedDate.toDate())
   const monthStart = monthDate.startOf('month')
   const monthKey = monthStart.format('YYYY-MM')
