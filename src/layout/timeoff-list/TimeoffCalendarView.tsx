@@ -17,9 +17,7 @@ import {
   DEPARTMENT_OPTIONS,
   LEAVE_TYPE,
   firstDayInWeekday,
-  firstDayIndexWeek,
   lastDayInWeekday,
-  lastDayIndexWeek,
 } from '@/utils/constant'
 import { calculateCalendarBarLinePosition, generateDates, titleCase } from '@/utils/globalHelper'
 import { Popover, Transition } from '@headlessui/react'
@@ -73,34 +71,28 @@ export const TimeoffCalendarView = ({
   })
 
   const handleShiftWeekday = (direction: 'previous' | 'next' | 'current-week') => {
-    const startDateSelection = filtrationDate[0]?.getDate() || firstDayInWeekday?.getDate()
-    const endDateSelection = filtrationDate[1]?.getDate() || lastDayInWeekday?.getDate()
+    const startDate = dayjs(filtrationDate[0] || firstDayInWeekday).startOf('day')
+    const endDate = dayjs(filtrationDate[1] || lastDayInWeekday).startOf('day')
 
     switch (direction) {
       case 'previous':
-        const firstDayOfPreviousWeek = new Date(filtrationDate[0].setDate(startDateSelection - 7))
-        const lasttDayOfPreviousWeek = new Date(filtrationDate[1].setDate(endDateSelection - 7))
-
-        const previousDateRanger: Date[] = [firstDayOfPreviousWeek, lasttDayOfPreviousWeek]
-        setFiltrationDate(previousDateRanger)
+        setFiltrationDate([
+          startDate.subtract(7, 'day').toDate(),
+          endDate.subtract(7, 'day').toDate(),
+        ])
         break
-
       case 'next':
-        const firstDayOfNextWeek = new Date(filtrationDate[0].setDate(startDateSelection + 7))
-        const lasttDayOfNextWeek = new Date(filtrationDate[1].setDate(endDateSelection + 7))
-
-        const nextDateRanger: Date[] = [firstDayOfNextWeek, lasttDayOfNextWeek]
-        setFiltrationDate(nextDateRanger)
+        setFiltrationDate([
+          startDate.add(7, 'day').toDate(),
+          endDate.add(7, 'day').toDate(),
+        ])
         break
-
-      case 'current-week':
-        const currenttDateRanger: Date[] = [
-          new Date(new Date().setDate(firstDayIndexWeek + 1)),
-          new Date(new Date().setDate(lastDayIndexWeek - 1)),
-        ]
-        setFiltrationDate(currenttDateRanger)
+      case 'current-week': {
+        const today = dayjs().startOf('day')
+        const monday = today.subtract((today.day() + 6) % 7, 'day')
+        setFiltrationDate([monday.toDate(), monday.add(4, 'day').toDate()])
         break
-
+      }
       default:
         break
     }
@@ -119,11 +111,8 @@ export const TimeoffCalendarView = ({
   }
 
   const checkValidWeekDaterange = () => {
-    return filtrationDate[1]?.getDate() - filtrationDate[0]?.getDate() > 4
-      ? true
-      : filtrationDate[1] === null
-      ? true
-      : false
+    if (!filtrationDate[0] || !filtrationDate[1]) return true
+    return dayjs(filtrationDate[1]).diff(dayjs(filtrationDate[0]), 'day') > 4
   }
 
   const handleDepartmentChanges = (value: string) => {
