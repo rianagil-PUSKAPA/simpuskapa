@@ -145,8 +145,14 @@ export const IntegratedTimeoffCalendar = ({
   const hasHolidayCalendar = holidays.some((holiday) => holiday.year === monthStart.year())
 
   useEffect(() => {
-    if (activeView === 'week' && filtrationDate[0]) setSelectedDate(dayjs(filtrationDate[0]))
-  }, [activeView, filtrationDate])
+    if (activeView !== 'week' || !filtrationDate[0] || !filtrationDate[1]) return
+
+    const rangeStart = dayjs(filtrationDate[0]).startOf('day')
+    const rangeEnd = dayjs(filtrationDate[1]).endOf('day')
+    if (selectedDate.isBefore(rangeStart) || selectedDate.isAfter(rangeEnd)) {
+      setSelectedDate(rangeStart)
+    }
+  }, [activeView, filtrationDate, selectedDate])
 
   const changePeriod = (offset: number) => {
     const nextDate = activeView === 'week' ? selectedDate.add(offset, 'week') : selectedDate.add(offset, 'month')
