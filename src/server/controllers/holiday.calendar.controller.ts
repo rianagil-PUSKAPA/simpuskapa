@@ -2,7 +2,6 @@ import { Body, Controller, ForbiddenException, Get, HttpStatus, Param, Put, Quer
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiBody,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -66,7 +65,6 @@ export class HolidayCalendarController {
   @Put('/v1/timeoff/holiday-calendar/manage/:year')
   @ApiOperation({ summary: 'Save holiday calendar year and events (admin only)' })
   @ApiParam({ name: 'year', type: 'integer' })
-  @ApiBody({ description: 'Calendar metadata and the complete event list for the selected year' })
   @ApiOkResponse({ type: HttpBaseResponse })
   @ApiBadRequestResponse({ type: HttpBaseResponse })
   async saveHolidayCalendarForAdmin(
