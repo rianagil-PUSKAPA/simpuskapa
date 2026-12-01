@@ -12,7 +12,8 @@ import { TimeoffCalendarView } from '@/layout/timeoff-list/TimeoffCalendarView'
 import { DEPARTMENT_OPTIONS, LEAVE_TYPE } from '@/utils/constant'
 import { getIndonesiaHolidaysForYear, IndonesiaHoliday } from '@/utils/indonesia-holidays'
 import { titleCase } from '@/utils/globalHelper'
-import dayjs, { Dayjs } from 'dayjs'
+import dayjs from 'dayjs'
+import type { Dayjs } from 'dayjs'
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
 import { TimeOffRow } from 'sdk/api'
 
@@ -172,14 +173,6 @@ export const IntegratedTimeoffCalendar = ({
     setSelectedTimeOff(null)
     setSelectedHoliday(holiday)
     setIsDrawerOpen(true)
-  }
-
-  const closeDrawer = (open: boolean) => {
-    setIsDrawerOpen(open)
-    if (!open) {
-      setSelectedTimeOff(null)
-      setSelectedHoliday(null)
-    }
   }
 
   const eventsForDate = (date: Dayjs) => {
@@ -545,7 +538,7 @@ export const IntegratedTimeoffCalendar = ({
 
       <Drawer
         isOpen={isDrawerOpen}
-        setIsOpen={closeDrawer}
+        setIsOpen={setIsDrawerOpen}
         title={selectedHoliday ? selectedHoliday.name : 'Time Off'}
         description={
           selectedHoliday
