@@ -18,7 +18,7 @@ import type { Dayjs } from 'dayjs'
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
 import { TimeOffRow } from 'sdk/api'
 
-type CalendarView = 'month' | 'week'
+type CalendarView = 'month' | 'week' | 'list'
 
 type Props = {
   employeeTimeoffData: TimeOffRow[]
@@ -124,6 +124,33 @@ export const IntegratedTimeoffCalendar = ({
     [holidays, monthKey],
   )
 
+  const visibleMonthHolidays = monthHolidays.filter((holiday) =>
+    holiday.category === 'national_holiday' ? showNationalHolidays : showCollectiveLeave,
+  )
+  const visibleMonthTimeOff = showEmployeeTimeOff ? monthTimeOff : []
+  const calendarListEvents = [
+    ...visibleMonthHolidays.map((holiday) => ({
+      type: 'holiday' as const,
+      date: holiday.date,
+      holiday,
+    })),
+    ...visibleMonthTimeOff.map((item) => ({
+      type: 'timeoff' as const,
+      date: dayjs(item.start_date).format('YYYY-MM-DD') < monthKey + '-01'
+        ? monthKey + '-01'
+        : dayjs(item.start_date).format('YYYY-MM-DD'),
+      item,
+    })),
+  ].sort((a, b) => a.date.localeCompare(b.date))
+
+  const weekStartKey = dateKey(dayjs(filtrationDate[0]))
+  const weekEndKey = dateKey(dayjs(filtrationDate[1]))
+  const weekHolidayEvents = holidays.filter((holiday) =>
+    holiday.date >= weekStartKey &&
+    holiday.date <= weekEndKey &&
+    (holiday.category === 'national_holiday' ? showNationalHolidays : showCollectiveLeave),
+  )
+
   const employeeCount = new Set(monthTimeOff.map((item) => item.employee_id)).size
   const nationalHolidayCount = monthHolidays.filter((holiday) => holiday.category === 'national_holiday').length
   const collectiveLeaveCount = monthHolidays.filter((holiday) => holiday.category === 'collective_leave').length
@@ -157,85 +184,14 @@ export const IntegratedTimeoffCalendar = ({
     setFiltrationDate(getWeekRange(selectedDate))
   }
 
+  const switchToList = () => {
+    setActiveView('list')
+    setFiltrationDate(getMonthRange(selectedDate))
+  }
+
   const selectCalendarDate = (date: Dayjs) => {
     setSelectedDate(date)
-    if (!date.isSame(monthStart, 'month')) {
-      setFiltrationDate(getMonthRange(date))
-    }
-  }
-
-  const openTimeOff = (item: TimeOffRow) => {
-    setSelectedHoliday(null)
-    setSelectedTimeOff(item)
-    setIsDrawerOpen(true)
-  }
-
-  const openHoliday = (holiday: IndonesiaHoliday) => {
-    setSelectedTimeOff(null)
-    setSelectedHoliday(holiday)
-    setIsDrawerOpen(true)
-  }
-
-  const eventsForDate = (date: Dayjs) => {
-    const key = dateKey(date)
-    const holidayEvents = (holidayByDate[key] || []).filter((holiday) =>
-      holiday.category === 'national_holiday' ? showNationalHolidays : showCollectiveLeave,
-    )
-    const timeOffEvents = showEmployeeTimeOff
-      ? filteredTimeOff.filter((item) => {
-          const start = dayjs(item.start_date).format('YYYY-MM-DD')
-          const end = dayjs(item.end_date).format('YYYY-MM-DD')
-          return start <= key && end >= key
-        })
-      : []
-    return { holidayEvents, timeOffEvents }
-  }
-
-  if (activeView === 'week') {
     return (
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4">
-          <div>
-            <p className="text-lg font-semibold text-gray-900">Time Off Calendar</p>
-            <p className="text-sm text-gray-500">Weekly employee availability</p>
-          </div>
-          <div className="inline-flex items-center gap-2">
-            <button
-              type="button"
-              onClick={switchToMonth}
-              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Month View
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('week')}
-              className="rounded-lg bg-primary-600 px-3 py-2 text-sm font-semibold text-white"
-            >
-              Week View
-            </button>
-            <button
-              type="button"
-              onClick={goToToday}
-              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Today
-            </button>
-          </div>
-        </div>
-        <TimeoffCalendarView
-          employeeTimeoffData={employeeTimeoffData}
-          employeeTimeoffIsMutating={employeeTimeoffIsMutating}
-          handleDateRangePicker={handleDateRangePicker}
-          filtrationDate={filtrationDate}
-          setFiltrationDate={setFiltrationDate}
-          wallFilterStart={wallFilterStart}
-        />
-      </div>
-    )
-  }
-
-  return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
