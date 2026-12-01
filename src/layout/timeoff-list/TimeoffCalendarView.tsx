@@ -42,11 +42,11 @@ const leaveTypeList: string[] = Object.getOwnPropertyNames(LEAVE_TYPE)
 const filterCalendar = (data: TimeOffRow[], position: string, department: string, leave_type: string) => {
   return data?.filter((item: TimeOffRow) => {
     const employee = item.employee
-    const contract = employee.contract
+    const contract = employee?.contract
 
-    const isPositionMatch = position ? contract.position === position : true
+    const isPositionMatch = position ? contract?.position === position : true
     const isLeaveTypeMatch = leave_type ? item.leave_type === leave_type : true
-    const isDepartmentMatch = department ? contract.department === department : true
+    const isDepartmentMatch = department ? contract?.department === department : true
 
     return isPositionMatch && isDepartmentMatch && isLeaveTypeMatch
   })
