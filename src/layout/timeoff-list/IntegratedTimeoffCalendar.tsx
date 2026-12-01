@@ -134,7 +134,7 @@ export const IntegratedTimeoffCalendar = ({
   const goToToday = () => {
     const today = dayjs()
     setSelectedDate(today)
-    setFiltrationDate(getMonthRange(today))
+    setFiltrationDate(activeView === 'week' ? getWeekRange(today) : getMonthRange(today))
   }
 
   const switchToMonth = () => {
