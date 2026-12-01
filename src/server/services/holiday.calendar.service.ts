@@ -86,13 +86,14 @@ export class HolidayCalendarService {
     const years = Array.from({ length: endYear - startYear + 1 }, (_, index) => {
       const year = startYear + index
       const calendar = calendarByYear.get(year)
+      const isOfficial = calendar?.status === HolidayCalendarStatus.official
       return {
         year,
         status: calendar?.status || HolidayCalendarStatus.awaiting_official,
-        source_document_name: calendar?.source_document_name || null,
-        source_document_url: calendar?.source_document_url || null,
-        issued_at: calendar?.issued_at ? this.formatDate(calendar.issued_at) : null,
-        verified_at: calendar?.verified_at ? calendar.verified_at.toISOString() : null,
+        source_document_name: isOfficial ? calendar?.source_document_name || null : null,
+        source_document_url: isOfficial ? calendar?.source_document_url || null : null,
+        issued_at: isOfficial && calendar?.issued_at ? this.formatDate(calendar.issued_at) : null,
+        verified_at: isOfficial && calendar?.verified_at ? calendar.verified_at.toISOString() : null,
       }
     })
 
