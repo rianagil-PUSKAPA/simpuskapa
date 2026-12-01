@@ -91,6 +91,8 @@ export const IntegratedTimeoffCalendar = ({
     let cancelled = false
     setHolidayCalendarLoading(true)
     setHolidayCalendarError('')
+    setHolidays([])
+    setHolidayCalendarYears([])
 
     getHolidayCalendar(dateKey(calendarStart), dateKey(calendarStart.add(41, 'day')))
       .then((calendar) => {
