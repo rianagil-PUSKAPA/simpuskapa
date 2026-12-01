@@ -34,6 +34,7 @@ type Props = {
   filtrationDate: Date[]
   setFiltrationDate: Dispatch<SetStateAction<Date[]>>
   wallFilterStart: string
+  hideFilters?: boolean
 }
 
 const leaveTypeList: string[] = Object.getOwnPropertyNames(LEAVE_TYPE)
@@ -58,6 +59,7 @@ export const TimeoffCalendarView = ({
   filtrationDate,
   setFiltrationDate,
   wallFilterStart,
+  hideFilters = false,
 }: Props) => {
   const [empPosition, setEmpPosition] = useState<string[]>([])
   const [timeoffDrawer, setTimeoffDrawer] = useState<boolean>(false)
@@ -170,53 +172,61 @@ export const TimeoffCalendarView = ({
   return (
     <>
       <div className="mb-6 flex items-center justify-between">
-        <div className="inline-flex items-center gap-4">
-          <Combobox
-            options={[
-              ...DEPARTMENT_OPTIONS.map((position) => ({
-                value: position.department,
-                label: position.department,
-              })),
-            ]}
-            value={calendarFilter.department}
-            onValueChange={handleDepartmentChanges}
-            placeholder="Department"
-            searchPlaceholder="Search department..."
-          />
-          <Combobox
-            options={empPosition.map((item) => ({
-              value: item === 'Position' ? '' : item,
-              label: item,
-            }))}
-            value={calendarFilter.position}
-            onValueChange={(position) => {
-              setCalendarFilter((prev) => ({
-                ...prev,
-                position: position,
-              }))
-            }}
-            placeholder="Position"
-            searchPlaceholder="Search position..."
-            disabled={empPosition.length === 0}
-          />
-          <Combobox
-            options={leaveTypeList.map((leaveType) => ({
-              value: leaveType,
-              label: titleCase(leaveType),
-            }))}
-            value={calendarFilter.leave_type}
-            onValueChange={(leave_type) => {
-              setCalendarFilter((prev) => ({ ...prev, leave_type }))
-            }}
-            placeholder="Type of Leave"
-            searchPlaceholder="Search leave type..."
-          />
+        {hideFilters ? (
           <DaterangePickerCalendar
             size="md"
             dateRange={filtrationDate}
             handleDateRangePicker={(value) => handleDateRangePicker(value)}
           />
-        </div>
+        ) : (
+          <div className="inline-flex items-center gap-4">
+            <Combobox
+              options={[
+                ...DEPARTMENT_OPTIONS.map((position) => ({
+                  value: position.department,
+                  label: position.department,
+                })),
+              ]}
+              value={calendarFilter.department}
+              onValueChange={handleDepartmentChanges}
+              placeholder="Department"
+              searchPlaceholder="Search department..."
+            />
+            <Combobox
+              options={empPosition.map((item) => ({
+                value: item === 'Position' ? '' : item,
+                label: item,
+              }))}
+              value={calendarFilter.position}
+              onValueChange={(position) => {
+                setCalendarFilter((prev) => ({
+                  ...prev,
+                  position: position,
+                }))
+              }}
+              placeholder="Position"
+              searchPlaceholder="Search position..."
+              disabled={empPosition.length === 0}
+            />
+            <Combobox
+              options={leaveTypeList.map((leaveType) => ({
+                value: leaveType,
+                label: titleCase(leaveType),
+              }))}
+              value={calendarFilter.leave_type}
+              onValueChange={(leave_type) => {
+                setCalendarFilter((prev) => ({ ...prev, leave_type }))
+              }}
+              placeholder="Type of Leave"
+              searchPlaceholder="Search leave type..."
+            />
+            <DaterangePickerCalendar
+              size="md"
+              dateRange={filtrationDate}
+              handleDateRangePicker={(value) => handleDateRangePicker(value)}
+            />
+          </div>
+        )}
         <div>
           <div className="inline-flex items-center gap-2">
             <Button
