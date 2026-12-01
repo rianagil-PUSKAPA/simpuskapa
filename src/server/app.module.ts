@@ -15,7 +15,9 @@ import { EmployeeRepository } from './repositories/employee.repository'
 import { EmployeeTrainingRepository } from './repositories/employee.training.repository'
 import { EmployeeService } from './services/employee.service'
 import { TimeOffController } from './controllers/timeoff.controller'
+import { HolidayCalendarController } from './controllers/holiday.calendar.controller'
 import { TimeOffRequestService } from './services/time.off.request.service'
+import { HolidayCalendarService } from './services/holiday.calendar.service'
 import { TimeOffQuotaRepository } from './repositories/time.off.quota.repository'
 import { MetadataController } from './controllers/metadata.controller'
 import { MetadataService } from './services/metadata.service'
@@ -56,6 +58,7 @@ import { AarService } from './services/aar.service'
     EmployeePerformanceController,
     FileController,
     TimeOffController,
+    HolidayCalendarController,
     MetadataController,
     VendorController,
     PartnerController,
@@ -70,6 +73,7 @@ import { AarService } from './services/aar.service'
     UserService,
     EmployeeService,
     TimeOffRequestService,
+    HolidayCalendarService,
     VendorService,
     MailTransporter,
     CommonPrismaClient,
@@ -120,6 +124,7 @@ export class AppModule implements NestModule {
         EmployeePerformanceController,
         VendorController,
         TimeOffController,
+        HolidayCalendarController,
         RFController,
         ProjectController,
         ProgramController,

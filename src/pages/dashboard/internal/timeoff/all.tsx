@@ -10,7 +10,7 @@ import { ComboboxType, DynamicProgressType } from '@/types/global'
 import { theme } from '@/types/themes'
 import { createAPIConfig } from '@/utils/apiAuthToken'
 import { employeeTimeOffApi, fileApi, getAllPics, getEmployeeTimeoff } from '@/utils/apiRequestHelper'
-import { APP_ENV, firstDayIndexWeek, lastDayIndexWeek, leaveTypeList, MAIN_URL_FE } from '@/utils/constant'
+import { APP_ENV, leaveTypeList, MAIN_URL_FE } from '@/utils/constant'
 import { snakeCase, titleCase } from '@/utils/globalHelper'
 import { Menu, Transition } from '@headlessui/react'
 import axios from 'axios'
@@ -56,12 +56,10 @@ const User01Icon: any = dynamic(() => import('@/components/icon/User01Icon').the
 const Input: any = dynamic(() => import('@/components/Input').then((mod) => mod.Input))
 const ListboxSelect: any = dynamic(() => import('@/components/ListboxSelect').then((mod) => mod.ListboxSelect))
 const Dashboard: any = dynamic(() => import('@/layout/Dashboard').then((mod) => mod.Dashboard))
-const TimeoffCalendarView: any = dynamic(() =>
-  import('@/layout/timeoff-list/TimeoffCalendarView').then((mod) => mod.TimeoffCalendarView),
+const IntegratedTimeoffCalendar: any = dynamic(() =>
+  import('@/layout/timeoff-list/IntegratedTimeoffCalendar').then((mod) => mod.IntegratedTimeoffCalendar),
 )
-const TimeoffListView: any = dynamic(() =>
-  import('@/layout/timeoff-list/TimeoffListView').then((mod) => mod.TimeoffListView),
-)
+
 
 type ModalStatement = {
   newTimeoff: boolean
@@ -76,10 +74,10 @@ const TimeoffAll = () => {
   // Tab configuration object for better maintainability
   const TAB_CONFIG = {
     'calendar-view': { index: 0, slug: 'calendar-view' },
-    'list-view': { index: 1, slug: 'list-view' },
-    '': { index: 2, slug: '' },
-    'annual-leave': { index: 3, slug: 'annual-leave' },
-    'collective-leave': { index: 4, slug: 'collective-leave' },
+    'list-view': { index: 0, slug: 'calendar-view' },
+    '': { index: 1, slug: '' },
+    'annual-leave': { index: 2, slug: 'annual-leave' },
+    'collective-leave': { index: 3, slug: 'collective-leave' },
   } as const
 
   type TabSlug = keyof typeof TAB_CONFIG
@@ -125,8 +123,8 @@ const TimeoffAll = () => {
   const [timeoffRequestFileUpload, setTimeoffRequestFileUpload] = useState([])
   const [resetDate, setResetDate] = useState<Date | null>(new Date())
   const [filtrationDate, setFiltrationDate] = useState<Date[]>([
-    new Date(new Date().setDate(firstDayIndexWeek + 1)),
-    new Date(new Date().setDate(lastDayIndexWeek - 1)),
+    dayjs().startOf('month').toDate(),
+    dayjs().endOf('month').toDate(),
   ])
   const [switchTogglableButton, setSwitchTogglableButton] = useState<{
     single_timeoff_document: boolean
@@ -576,7 +574,7 @@ const TimeoffAll = () => {
             ) : null}
           </div>
           <HorizontalTabs
-            tabLists={['Calendar View', 'List View', '|', 'Annual Leaves', 'Cuti Bersama']}
+            tabLists={['Calendar', '|', 'Annual Leaves', 'Cuti Bersama']}
             disabled={['|']}
             type="underline"
             size="sm"
@@ -585,21 +583,17 @@ const TimeoffAll = () => {
             gapLayout={true}
           >
             <div>
-              <TimeoffCalendarView
+              <IntegratedTimeoffCalendar
                 employeeTimeoffData={employeeTimeoffData}
                 employeeTimeoffIsMutating={employeeTimeoffIsMutating}
                 handleDateRangePicker={handleDateRangePicker}
                 filtrationDate={filtrationDate}
                 setFiltrationDate={setFiltrationDate}
                 wallFilterStart={wallFilterStart}
-              />
-            </div>
-            <div>
-              <TimeoffListView
-                employeeTimeoffData={employeeTimeoffData}
-                handleDateRangePicker={handleDateRangePicker}
-                filtrationDate={filtrationDate}
-                setFiltrationDate={setFiltrationDate}
+                canManageHolidayCalendar={Boolean(
+                  userLoggedinInformation?.role?.includes(RoleDefinition.ADMIN) ||
+                    userLoggedinInformation?.role?.includes(RoleDefinition.SUPERADMIN),
+                )}
               />
             </div>
             <div>|</div>
