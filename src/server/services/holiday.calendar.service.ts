@@ -154,7 +154,7 @@ export class HolidayCalendarService {
       } catch {
         throw new BadRequestException('The official document URL is invalid')
       }
-      if (!/^https:\/\//i.test(sourceUrl) || !/(^|\\.)go\\.id$/i.test(sourceHost)) {
+      if (!/^https:\/\//i.test(sourceUrl) || !/(^|\.)go\.id$/i.test(sourceHost)) {
         throw new BadRequestException('The official document URL must use an HTTPS government .go.id domain')
       }
     }
