@@ -74,6 +74,7 @@ const TimeoffAll = () => {
   // Tab configuration object for better maintainability
   const TAB_CONFIG = {
     'calendar-view': { index: 0, slug: 'calendar-view' },
+    'list-view': { index: 0, slug: 'calendar-view' },
     '': { index: 1, slug: '' },
     'annual-leave': { index: 2, slug: 'annual-leave' },
     'collective-leave': { index: 3, slug: 'collective-leave' },
