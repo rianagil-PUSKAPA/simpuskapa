@@ -76,6 +76,7 @@ export const IntegratedTimeoffCalendar = ({
   const [holidayCalendarError, setHolidayCalendarError] = useState('')
   const [isHolidayCalendarManagerOpen, setIsHolidayCalendarManagerOpen] = useState(false)
   const [holidayCalendarReloadKey, setHolidayCalendarReloadKey] = useState(0)
+  const [loadedHolidayRangeKey, setLoadedHolidayRangeKey] = useState('')
 
   useEffect(() => {
     const refreshHolidayCalendar = () => setHolidayCalendarReloadKey((current) => current + 1)
@@ -102,14 +103,17 @@ export const IntegratedTimeoffCalendar = ({
     let cancelled = false
     setHolidayCalendarLoading(true)
     setHolidayCalendarError('')
-    setHolidays([])
-    setHolidayCalendarYears([])
+    if (loadedHolidayRangeKey !== calendarStartKey) {
+      setHolidays([])
+      setHolidayCalendarYears([])
+    }
 
     getHolidayCalendar(dateKey(calendarStart), dateKey(calendarStart.add(41, 'day')))
       .then((calendar) => {
         if (cancelled) return
         setHolidays(calendar.events || [])
         setHolidayCalendarYears(calendar.years || [])
+        setLoadedHolidayRangeKey(calendarStartKey)
       })
       .catch((error: any) => {
         if (cancelled) return
@@ -126,7 +130,7 @@ export const IntegratedTimeoffCalendar = ({
     return () => {
       cancelled = true
     }
-  }, [calendarStartKey, holidayCalendarReloadKey])
+  }, [calendarStartKey, holidayCalendarReloadKey, loadedHolidayRangeKey])
 
   const holidayByDate = useMemo(
     () =>
