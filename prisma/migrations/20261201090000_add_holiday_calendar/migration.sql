@@ -53,7 +53,7 @@ SELECT UUID(), calendar.`id`, STR_TO_DATE(seed.`event_date`, '%Y-%m-%d'),
        seed.`name`, seed.`category`, NOW(3), NOW(3)
 FROM `holiday_calendar_year` calendar
 INNER JOIN (
-  SELECT 2026, '2026-01-01', 'Tahun Baru 2026 Masehi', 'national_holiday'
+  SELECT 2026 AS `year`, '2026-01-01' AS `event_date`, 'Tahun Baru 2026 Masehi' AS `name`, 'national_holiday' AS `category'
   UNION ALL SELECT 2026, '2026-01-16', 'Isra Mikraj Nabi Muhammad S.A.W.', 'national_holiday'
   UNION ALL SELECT 2026, '2026-02-17', 'Tahun Baru Imlek 2577 Kongzili', 'national_holiday'
   UNION ALL SELECT 2026, '2026-03-19', 'Hari Suci Nyepi (Tahun Baru Saka 1948)', 'national_holiday'
