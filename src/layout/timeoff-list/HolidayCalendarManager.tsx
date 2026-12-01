@@ -24,6 +24,7 @@ const STATUS_OPTIONS: { value: HolidayCalendarStatus; label: string }[] = [
 
 export const HolidayCalendarManager = ({ isOpen, setIsOpen, initialYear, onSaved }: Props) => {
   const [year, setYear] = useState(initialYear)
+  const [yearInput, setYearInput] = useState(String(initialYear))
   const [status, setStatus] = useState<HolidayCalendarStatus>('awaiting_official')
   const [sourceDocumentName, setSourceDocumentName] = useState('')
   const [sourceDocumentUrl, setSourceDocumentUrl] = useState('')
@@ -39,7 +40,10 @@ export const HolidayCalendarManager = ({ isOpen, setIsOpen, initialYear, onSaved
   const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
-    if (isOpen) setYear(initialYear)
+    if (isOpen) {
+      setYear(initialYear)
+      setYearInput(String(initialYear))
+    }
   }, [isOpen, initialYear])
 
   useEffect(() => {
@@ -124,8 +128,8 @@ export const HolidayCalendarManager = ({ isOpen, setIsOpen, initialYear, onSaved
         setErrorMessage('An Official calendar requires the SKB name, official document URL, and issue date.')
         return
       }
-      if (!sourceDocumentUrl.trim().startsWith('https://')) {
-        setErrorMessage('The official SKB document URL must start with https://.')
+      if (!/^https:\/\/([a-z0-9-]+\.)*go\.id(\/|$)/i.test(sourceDocumentUrl.trim())) {
+        setErrorMessage('The official SKB document URL must use an HTTPS government .go.id domain.')
         return
       }
       if (events.length === 0) {
@@ -193,10 +197,18 @@ export const HolidayCalendarManager = ({ isOpen, setIsOpen, initialYear, onSaved
               type="number"
               min={1900}
               max={2200}
-              value={year}
-              onChange={(event) => {
-                const nextYear = Number(event.target.value)
-                if (Number.isInteger(nextYear) && nextYear >= 1900 && nextYear <= 2200) setYear(nextYear)
+              value={yearInput}
+              onChange={(event) => setYearInput(event.target.value)}
+              onBlur={() => {
+                const nextYear = Number(yearInput)
+                if (Number.isInteger(nextYear) && nextYear >= 1900 && nextYear <= 2200) {
+                  setYear(nextYear)
+                } else {
+                  setYearInput(String(year))
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur()
               }}
               className="input-form w-full"
               disabled={isLoading || isSaving}
