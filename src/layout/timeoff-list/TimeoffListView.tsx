@@ -9,6 +9,7 @@ import { ChevronRightIcon } from '@/components/icon/ChevronRightIcon'
 import { cn } from '@/lib/utils'
 import { firstDayInWeekday, firstDayIndexWeek, lastDayInWeekday, lastDayIndexWeek } from '@/utils/constant'
 import { titleCase } from '@/utils/globalHelper'
+import { formatTimeOffDate } from '@/shared/timeoff-date'
 import { createColumnHelper } from '@tanstack/react-table'
 import dayjs from 'dayjs'
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
@@ -124,13 +125,13 @@ export const TimeoffListView = ({
         id: 'start_date',
         header: 'Start Date',
         size: 180,
-        cell: (info) => <p className="inline-block">{dayjs(info.renderValue()).format('dddd, DD MMM YYYY')}</p>,
+        cell: (info) => <p className="inline-block">{formatTimeOffDate(info.renderValue(), 'compact')}</p>,
       }),
       columnHelperEmploymentTimeoff.accessor((row) => row.end_date, {
         id: 'end_date',
         header: 'End Date',
         size: 180,
-        cell: (info) => <p className="inline-block">{dayjs(info.renderValue()).format('dddd, DD MMM YYYY')}</p>,
+        cell: (info) => <p className="inline-block">{formatTimeOffDate(info.renderValue(), 'compact')}</p>,
       }),
       columnHelperEmploymentTimeoff.accessor((row) => row.duration, {
         id: 'duration',
@@ -246,7 +247,7 @@ export const TimeoffListView = ({
                 <label className="input-label">Start Date</label>
                 <div>
                   <p className="w-36 text-gray-600">
-                    {dayjs(timeoffDataDetail?.start_date).format('dddd, DD MMMM YYYY')}
+                    {formatTimeOffDate(timeoffDataDetail?.start_date, 'full')}
                   </p>
                 </div>
               </div>
@@ -254,7 +255,7 @@ export const TimeoffListView = ({
                 <label className="input-label">End Date</label>
                 <div>
                   <p className="w-36 text-gray-600">
-                    {dayjs(timeoffDataDetail?.end_date).format('dddd, DD MMMM YYYY')}
+                    {formatTimeOffDate(timeoffDataDetail?.end_date, 'full')}
                   </p>
                 </div>
               </div>
@@ -268,13 +269,13 @@ export const TimeoffListView = ({
           <div className="flex flex-col gap-6">
             <div>
               <label className="input-label">Time Off Request Date</label>
-              <p className="text-gray-600">{dayjs(timeoffDataDetail?.created_at).format('dddd, DD MMMM YYYY')}</p>
+              <p className="text-gray-600">{formatTimeOffDate(timeoffDataDetail?.created_at, 'full')}</p>
             </div>
             <div>
               <label className="input-label">Time Off Approved Date</label>
               <p className="text-gray-600">
                 {timeoffDataDetail?.approved_at
-                  ? dayjs(timeoffDataDetail?.approved_at).format('dddd, DD MMMM YYYY')
+                  ? formatTimeOffDate(timeoffDataDetail?.approved_at, 'full')
                   : '-'}
               </p>
             </div>
