@@ -10,7 +10,7 @@ CREATE TABLE `holiday_calendar_year` (
   `verified_by` VARCHAR(55) NULL,
   `notes` TEXT NULL,
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  `updated_at` DATETIME(3) NOT NULL,
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   UNIQUE INDEX `holiday_calendar_year_year_key`(`year`),
   PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -22,7 +22,7 @@ CREATE TABLE `holiday_calendar_event` (
   `name` VARCHAR(255) NOT NULL,
   `category` ENUM('national_holiday', 'collective_leave') NOT NULL,
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  `updated_at` DATETIME(3) NOT NULL,
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   INDEX `holiday_calendar_event_calendar_id_date_idx`(`calendar_id`, `date`),
   PRIMARY KEY (`id`),
   CONSTRAINT `holiday_calendar_event_calendar_id_fkey`
