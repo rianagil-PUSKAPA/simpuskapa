@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { LeaveType, Prisma, TimeOffRequestStatus } from '@prisma/client'
 import { group, time } from 'console'
 import dayjs from 'dayjs'
+import { formatTimeOffDate } from '../../shared/timeoff-date'
 import { Emblema_One } from 'next/font/google'
 import { argv0 } from 'process'
 import { EmployeeContractRepository } from '../repositories/employee.contract.repository'
@@ -111,9 +112,10 @@ export class TimeOffRequestService {
       await this.mailRepo.sendWorkflowToEmployees(
         [previous.employee_id],
         `Pengajuan Cuti ${message}`,
-        `Pengajuan cuti tanggal ${dayjs(previous.start_date).format('DD MMM YYYY')} sampai ${dayjs(
+        `Pengajuan cuti tanggal ${formatTimeOffDate(previous.start_date, 'shortWithYear')} sampai ${formatTimeOffDate(
           previous.end_date,
-        ).format('DD MMM YYYY')} telah ${message}.`,
+          'shortWithYear',
+        )} telah ${message}.`,
         'https://sim.puskapa.org/dashboard/internal/timeoff-request',
         'Lihat Status Cuti',
       )
@@ -164,8 +166,8 @@ export class TimeOffRequestService {
               ? 'Tidak ditampilkan untuk menjaga privasi'
               : previous.notes?.trim() || '-'
 
-          const start = previous.start_date ? dayjs(previous.start_date).format('DD/MM/YYYY') : '-'
-          const end = previous.end_date ? dayjs(previous.end_date).format('DD/MM/YYYY') : '-'
+          const start = formatTimeOffDate(previous.start_date, 'numeric')
+          const end = formatTimeOffDate(previous.end_date, 'numeric')
           const duration = previous.duration ?? '-'
           const requester = employee.full_name
           const picName = replacement?.full_name || 'Belum ditentukan'
@@ -190,13 +192,13 @@ export class TimeOffRequestService {
           const differentYear = Boolean(
             previous.start_date &&
               previous.end_date &&
-              dayjs(previous.start_date).year() !== dayjs(previous.end_date).year(),
+              formatTimeOffDate(previous.start_date, 'year') !== formatTimeOffDate(previous.end_date, 'year'),
           )
           const subjectDateFormat = differentYear ? 'D MMM YYYY' : 'D MMM'
           const subjectStart = previous.start_date
-            ? dayjs(previous.start_date).locale('en').format(subjectDateFormat)
+            ? formatTimeOffDate(previous.start_date, differentYear ? 'shortWithYear' : 'short')
             : '-'
-          const subjectEnd = previous.end_date ? dayjs(previous.end_date).locale('en').format(subjectDateFormat) : '-'
+          const subjectEnd = previous.end_date ? formatTimeOffDate(previous.end_date, differentYear ? 'shortWithYear' : 'short') : '-'
 
           await this.mailRepo.sendWorkflowToAllActiveUsers(
             `Leave Announcement - ${requester} from ${subjectStart} to ${subjectEnd}`,
@@ -220,25 +222,9 @@ export class TimeOffRequestService {
     notes: string,
     picId: string,
   ): Promise<boolean> {
-    // Format tanggal email menggunakan timezone Indonesia Barat.
-    const formatBulkLeaveEmailDate = (value: string): string => {
-      const date = new Date(value)
-
-      if (Number.isNaN(date.getTime())) {
-        throw new Error('Invalid collective leave date')
-      }
-
-      return new Intl.DateTimeFormat('en-GB', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'Asia/Jakarta',
-      }).format(date)
-    }
-
-    // Validasi tanggal sebelum membuat data cuti bersama.
-    const startEmailDate = formatBulkLeaveEmailDate(startDate)
-    const endEmailDate = formatBulkLeaveEmailDate(endDate)
+    // Use the same PUSKAPA timezone as individual leave announcements.
+    const startEmailDate = formatTimeOffDate(startDate, 'shortWithYear')
+    const endEmailDate = formatTimeOffDate(endDate, 'shortWithYear')
 
     const employees = await this.employeeRepo.getAllEmployee()
     for (const employee of employees) {
@@ -342,9 +328,10 @@ export class TimeOffRequestService {
         await this.mailRepo.sendWorkflowToEmployees(
           [supervisorId],
           'Permintaan Approval Cuti',
-          `${requester?.full_name || 'Staf'} mengajukan cuti ${dayjs(startDate).format('DD MMM YYYY')} sampai ${dayjs(
+          `${requester?.full_name || 'Staf'} mengajukan cuti ${formatTimeOffDate(startDate, 'shortWithYear')} sampai ${formatTimeOffDate(
             endDate,
-          ).format('DD MMM YYYY')} dan membutuhkan persetujuan Anda.`,
+            'shortWithYear',
+          )} dan membutuhkan persetujuan Anda.`,
           'https://sim.puskapa.org/dashboard/internal/timeoff/requests',
           'Tinjau Cuti',
         )
@@ -353,8 +340,9 @@ export class TimeOffRequestService {
       await this.mailRepo.sendWorkflowToEmployees(
         [employeeId],
         'Pengajuan Cuti Diterima',
-        `Pengajuan cuti Anda untuk ${dayjs(startDate).format('DD MMM YYYY')} sampai ${dayjs(endDate).format(
-          'DD MMM YYYY',
+        `Pengajuan cuti Anda untuk ${formatTimeOffDate(startDate, 'shortWithYear')} sampai ${formatTimeOffDate(
+          endDate,
+          'shortWithYear',
         )} telah tercatat dan menunggu keputusan.`,
         'https://sim.puskapa.org/dashboard/internal/timeoff-request',
         'Lihat Pengajuan Cuti',
