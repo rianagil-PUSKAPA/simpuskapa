@@ -13,7 +13,7 @@ import { DEPARTMENT_OPTIONS, LEAVE_TYPE } from '@/utils/constant'
 import { getIndonesiaHolidaysForYear, IndonesiaHoliday } from '@/utils/indonesia-holidays'
 import { titleCase } from '@/utils/globalHelper'
 import dayjs, { Dayjs } from 'dayjs'
-import { Dispatch, SetStateAction, useMemo, useState } from 'react'
+import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
 import { TimeOffRow } from 'sdk/api'
 
 type CalendarView = 'month' | 'week'
@@ -74,10 +74,12 @@ export const IntegratedTimeoffCalendar = ({
 
   const monthDate = dayjs(filtrationDate[0] || selectedDate.toDate())
   const monthStart = monthDate.startOf('month')
-  const calendarStart = getCalendarStart(monthDate)
+  const monthKey = monthStart.format('YYYY-MM')
+  const calendarStartKey = getCalendarStart(monthDate).format('YYYY-MM-DD')
+  const calendarStart = dayjs(calendarStartKey)
   const calendarDates = useMemo(
     () => Array.from({ length: 42 }, (_, index) => calendarStart.add(index, 'day')),
-    [calendarStart.format('YYYY-MM-DD')],
+    [calendarStartKey],
   )
 
   const holidays = useMemo(() => {
@@ -113,17 +115,23 @@ export const IntegratedTimeoffCalendar = ({
       const itemEnd = dayjs(item.end_date).format('YYYY-MM-DD')
       return itemStart <= end && itemEnd >= start
     })
-  }, [filteredTimeOff, monthStart.format('YYYY-MM')])
+  }, [filteredTimeOff, monthKey])
 
   const monthHolidays = useMemo(
-    () => holidays.filter((holiday) => holiday.date.startsWith(monthStart.format('YYYY-MM'))),
-    [holidays, monthStart.format('YYYY-MM')],
+    () => holidays.filter((holiday) => holiday.date.startsWith(monthKey)),
+    [holidays, monthKey],
   )
 
   const employeeCount = new Set(monthTimeOff.map((item) => item.employee_id)).size
   const nationalHolidayCount = monthHolidays.filter((holiday) => holiday.category === 'national_holiday').length
   const collectiveLeaveCount = monthHolidays.filter((holiday) => holiday.category === 'collective_leave').length
   const hasHolidayCalendar = holidays.some((holiday) => holiday.year === monthStart.year())
+
+  useEffect(() => {
+    if (activeView === 'week' && filtrationDate[0]) {
+      setSelectedDate(dayjs(filtrationDate[0]))
+    }
+  }, [activeView, filtrationDate])
 
   const changeMonth = (offset: number) => {
     const nextMonth = monthStart.add(offset, 'month')
