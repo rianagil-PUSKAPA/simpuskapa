@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { HolidayCalendarStatus, HolidayEventCategory } from '@prisma/client'
 import { CommonPrismaClient } from '@server/common/prisma.client'
+import { v4 as uuidv4 } from 'uuid'
 
 export type HolidayCalendarEventInput = {
   date: string
@@ -80,7 +81,8 @@ export class HolidayCalendarService {
       orderBy: { year: 'asc' },
     })
 
-    const calendarByYear = new Map(calendars.map((calendar) => [calendar.year, calendar]))
+    const calendarByYear = new Map<number, (typeof calendars)[number]>()
+    calendars.forEach((calendar) => calendarByYear.set(calendar.year, calendar))
     const years = Array.from({ length: endYear - startYear + 1 }, (_, index) => {
       const year = startYear + index
       const calendar = calendarByYear.get(year)
@@ -144,8 +146,16 @@ export class HolidayCalendarService {
 
     const sourceName = typeof input.source_document_name === 'string' ? input.source_document_name.trim() : ''
     const sourceUrl = typeof input.source_document_url === 'string' ? input.source_document_url.trim() : ''
-    if (sourceUrl && !/^https:\/\//i.test(sourceUrl)) {
-      throw new BadRequestException('The official document URL must use HTTPS')
+    if (sourceUrl) {
+      let sourceHost = ''
+      try {
+        sourceHost = new URL(sourceUrl).hostname
+      } catch {
+        throw new BadRequestException('The official document URL is invalid')
+      }
+      if (!/^https:\/\//i.test(sourceUrl) || !/(^|\\.)go\\.id$/i.test(sourceHost)) {
+        throw new BadRequestException('The official document URL must use an HTTPS government .go.id domain')
+      }
     }
 
     let issuedAt: Date | null = null
@@ -169,6 +179,9 @@ export class HolidayCalendarService {
     }
 
     const normalizedEvents = input.events.map((event) => {
+      if (!event || typeof event !== 'object') {
+        throw new BadRequestException('Every event must be a valid object')
+      }
       const eventDate = this.parseDateOnly(event.date, 'event date')
       if (eventDate.getUTCFullYear() !== year) {
         throw new BadRequestException(`Event date ${event.date} does not belong to year ${year}`)
@@ -202,7 +215,7 @@ export class HolidayCalendarService {
           issued_at: issuedAt,
           verified_at: input.status === HolidayCalendarStatus.official ? new Date() : null,
           verified_by: input.status === HolidayCalendarStatus.official ? actorId || null : null,
-          notes: input.notes?.trim() || null,
+          notes: typeof input.notes === 'string' ? input.notes.trim() || null : null,
         },
         update: {
           status: input.status,
@@ -219,6 +232,7 @@ export class HolidayCalendarService {
       if (normalizedEvents.length > 0) {
         await transaction.holiday_calendar_event.createMany({
           data: normalizedEvents.map((event) => ({
+            id: uuidv4(),
             calendar_id: calendar.id,
             date: event.date,
             name: event.name,
