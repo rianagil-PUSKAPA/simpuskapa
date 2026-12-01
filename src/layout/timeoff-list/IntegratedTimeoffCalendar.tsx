@@ -50,6 +50,46 @@ const getHolidayColor = (category: IndonesiaHoliday['category']): string =>
     ? 'border-rose-200 bg-rose-50 text-rose-700'
     : 'border-violet-200 bg-violet-50 text-violet-700'
 
+const getTimeOffColor = (leaveType: string | null | undefined): string => {
+  const colors: Record<string, string> = {
+    annual: 'border-orange-200 bg-orange-50 text-orange-800',
+    sick_certified: 'border-red-200 bg-red-50 text-red-700',
+    sick_uncertified: 'border-amber-200 bg-amber-50 text-amber-800',
+    special: 'border-sky-200 bg-sky-50 text-sky-700',
+    compensatory: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    maternity: 'border-pink-200 bg-pink-50 text-pink-700',
+    paternity: 'border-cyan-200 bg-cyan-50 text-cyan-700',
+    work_remotely: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+    isolation: 'border-purple-200 bg-purple-50 text-purple-700',
+    caregiving: 'border-lime-200 bg-lime-50 text-lime-800',
+    joint_holiday: 'border-teal-200 bg-teal-50 text-teal-800',
+  }
+
+  return colors[leaveType || ''] || 'border-gray-200 bg-gray-50 text-gray-700'
+}
+
+const getFileReference = (value: unknown): string => {
+  if (typeof value === 'string') return value.trim()
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const reference = getFileReference(item)
+      if (reference) return reference
+    }
+    return ''
+  }
+
+  if (value && typeof value === 'object') {
+    const file = value as Record<string, unknown>
+    for (const key of ['file_path', 'path', 'url', 'file_name', 'filename', 'name']) {
+      const reference = getFileReference(file[key])
+      if (reference) return reference
+    }
+  }
+
+  return ''
+}
+
 export const IntegratedTimeoffCalendar = ({
   employeeTimeoffData,
   employeeTimeoffIsMutating,
@@ -68,6 +108,8 @@ export const IntegratedTimeoffCalendar = ({
   const [showNationalHolidays, setShowNationalHolidays] = useState(true)
   const [showCollectiveLeave, setShowCollectiveLeave] = useState(true)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const [isMoreEventsDrawerOpen, setIsMoreEventsDrawerOpen] = useState(false)
+  const [moreEventsDate, setMoreEventsDate] = useState<Dayjs | null>(null)
   const [selectedTimeOff, setSelectedTimeOff] = useState<TimeOffRow | null>(null)
   const [selectedHoliday, setSelectedHoliday] = useState<IndonesiaHoliday | null>(null)
   const [holidays, setHolidays] = useState<IndonesiaHoliday[]>([])
@@ -130,7 +172,7 @@ export const IntegratedTimeoffCalendar = ({
     return () => {
       cancelled = true
     }
-  }, [calendarStartKey, holidayCalendarReloadKey]
+  }, [calendarStartKey, holidayCalendarReloadKey])
 
   const holidayByDate = useMemo(
     () =>
@@ -236,12 +278,18 @@ export const IntegratedTimeoffCalendar = ({
     setSelectedDate(date)
     setFiltrationDate(activeView === 'week' ? getWeekRange(date) : getMonthRange(date))
   }
+  const openMoreEvents = (date: Dayjs) => {
+    setMoreEventsDate(date)
+    setIsMoreEventsDrawerOpen(true)
+  }
   const openTimeOff = (item: TimeOffRow) => {
+    setIsMoreEventsDrawerOpen(false)
     setSelectedHoliday(null)
     setSelectedTimeOff(item)
     setIsDrawerOpen(true)
   }
   const openHoliday = (holiday: IndonesiaHoliday) => {
+    setIsMoreEventsDrawerOpen(false)
     setSelectedTimeOff(null)
     setSelectedHoliday(holiday)
     setIsDrawerOpen(true)
@@ -332,9 +380,9 @@ export const IntegratedTimeoffCalendar = ({
                 type="button"
                 aria-label="Previous month"
                 onClick={() => changeMiniCalendarMonth(-1)}
-                className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100"
+                className="flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-700 shadow-sm hover:bg-gray-50"
               >
-                <ChevronLeftIcon className="h-4 w-4" />
+                <ChevronLeftIcon className="h-5 w-5 stroke-gray-700" />
               </button>
               <button
                 type="button"
@@ -342,7 +390,7 @@ export const IntegratedTimeoffCalendar = ({
                 onClick={() => changeMiniCalendarMonth(1)}
                 className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100"
               >
-                <ChevronRightIcon className="h-4 w-4" />
+                <ChevronRightIcon className="h-5 w-5 stroke-gray-700" />
               </button>
             </div>
           </div>
@@ -410,11 +458,11 @@ export const IntegratedTimeoffCalendar = ({
             </div>
             {activeView !== 'week' && (
               <div className="flex items-center gap-2">
-                <button type="button" aria-label="Previous period" onClick={() => changePeriod(-1)} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50">
-                  <ChevronLeftIcon className="h-4 w-4" />
+                <button type="button" aria-label="Previous period" onClick={() => changePeriod(-1)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-800 shadow-sm hover:border-gray-400 hover:bg-gray-50">
+                  <ChevronLeftIcon className="h-5 w-5 stroke-gray-700" />
                 </button>
                 <button type="button" aria-label="Next period" onClick={() => changePeriod(1)} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50">
-                  <ChevronRightIcon className="h-4 w-4" />
+                  <ChevronRightIcon className="h-5 w-5 stroke-gray-700" />
                 </button>
               </div>
             )}
@@ -486,7 +534,13 @@ export const IntegratedTimeoffCalendar = ({
             <>
               <div className="grid grid-cols-7 border-b border-gray-200 bg-gray-50">
                 {WEEK_DAYS.map((day) => (
-                  <div key={day} className="border-r border-gray-200 px-1 py-2 text-center text-[11px] font-semibold uppercase text-gray-500 last:border-r-0 sm:py-3 sm:text-xs">
+                  <div
+                    key={day}
+                    className={cn(
+                      'border-r border-gray-200 px-1 py-2 text-center text-[11px] font-semibold uppercase last:border-r-0 sm:py-3 sm:text-xs',
+                      day === 'Sun' ? 'bg-rose-50 text-rose-600' : 'bg-gray-50 text-gray-500',
+                    )}
+                  >
                     {day}
                   </div>
                 ))}
@@ -495,7 +549,8 @@ export const IntegratedTimeoffCalendar = ({
                 {calendarDates.map((date) => {
                   const { holidayEvents, timeOffEvents } = eventsForDate(date)
                   const isCurrentMonth = date.isSame(monthStart, 'month')
-                  const isWeekend = date.day() === 0 || date.day() === 6
+                  const isSunday = date.day() === 0
+                  const isSaturday = date.day() === 6
                   const visibleEventCount = holidayEvents.length + timeOffEvents.length
                   const eventsToShow = [
                     ...holidayEvents.map((holiday) => ({ type: 'holiday' as const, holiday })),
@@ -507,8 +562,9 @@ export const IntegratedTimeoffCalendar = ({
                       className={cn(
                         'min-h-[112px] border-b border-r border-gray-100 p-1.5 last:border-r-0 sm:min-h-[138px] sm:p-2',
                         !isCurrentMonth && 'bg-gray-50/70',
-                        isWeekend && isCurrentMonth && 'bg-gray-50/40',
-                        date.isSame(selectedDate, 'day') && 'bg-orange-50/50',
+                        isSaturday && isCurrentMonth && 'bg-gray-50/70',
+                        isSunday && isCurrentMonth && 'bg-rose-50',
+                        date.isSame(selectedDate, 'day') && !isSunday && 'bg-orange-50/50',
                       )}
                     >
                       <button type="button" onClick={() => selectCalendarDate(date)} className={cn(
@@ -532,15 +588,22 @@ export const IntegratedTimeoffCalendar = ({
                           ) : (
                             <button key={event.item.id} type="button" title={event.item.employee?.full_name || 'Employee time off'} onClick={() => openTimeOff(event.item)} className={cn(
                               'block w-full truncate rounded border px-1.5 py-1 text-left text-[10px] font-medium leading-tight sm:text-[11px]',
-                              event.item.leave_type === 'joint_holiday'
-                                ? 'border-violet-200 bg-violet-50 text-violet-700'
-                                : 'border-orange-200 bg-orange-50 text-orange-800',
+                              getTimeOffColor(event.item.leave_type),
                             )}>
                               {event.item.employee?.full_name || 'Employee'} · {titleCase(String(event.item.leave_type || ''))}
                             </button>
                           ),
                         )}
-                        {visibleEventCount > 3 && <p className="px-1 text-[10px] font-medium text-gray-500">+{visibleEventCount - 3} more</p>}
+                        {visibleEventCount > 3 && (
+                          <button
+                            type="button"
+                            onClick={() => openMoreEvents(date)}
+                            aria-label={`View all ${visibleEventCount} events on ${date.format('DD MMMM YYYY')}`}
+                            className="w-full rounded px-1 py-1 text-left text-[10px] font-semibold text-primary-700 transition-colors hover:bg-primary-50 hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+                          >
+                            +{visibleEventCount - 3} more · View all
+                          </button>
+                        )}
                       </div>
                     </div>
                   )
@@ -618,8 +681,15 @@ export const IntegratedTimeoffCalendar = ({
                             {event.holiday.category === 'national_holiday' ? 'National Holiday' : 'Collective Leave'}
                           </span>
                         ) : (
-                          <span className="text-gray-600">
-                            {event.item.leave_type === 'joint_holiday' ? 'PUSKAPA Collective Leave' : titleCase(String(event.item.leave_type || ''))}
+                          <span
+                            className={cn(
+                              'inline-flex rounded-full border px-2 py-1 text-xs font-medium',
+                              getTimeOffColor(event.item.leave_type),
+                            )}
+                          >
+                            {event.item.leave_type === 'joint_holiday'
+                              ? 'PUSKAPA Collective Leave'
+                              : titleCase(String(event.item.leave_type || ''))}
                           </span>
                         )}
                       </td>
@@ -652,12 +722,88 @@ export const IntegratedTimeoffCalendar = ({
           )}
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-gray-100 px-4 py-3 text-xs text-gray-500">
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-orange-500" /> Employee Time Off</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-orange-500" /> Employee Annual Leave</span>
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> National Holiday</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-violet-500" /> Collective Leave</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-violet-500" /> Government Collective Leave</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-teal-500" /> PUSKAPA Collective Leave</span>
           </div>
         </section>
       </div>
+
+      <Drawer
+        isOpen={isMoreEventsDrawerOpen}
+        setIsOpen={setIsMoreEventsDrawerOpen}
+        title={moreEventsDate ? `Events on ${moreEventsDate.format('DD MMMM YYYY')}` : 'Calendar events'}
+        description="Select an employee or holiday to view its details"
+        icon={<AlarmClockOffIcon className="h-5 w-5 stroke-primary-600" />}
+        usingFooter={false}
+        drawerWidth="w-[min(100vw,32rem)]"
+      >
+        {moreEventsDate ? (
+          <div className="space-y-3">
+            {(() => {
+              const { holidayEvents, timeOffEvents } = eventsForDate(moreEventsDate)
+              const hasEvents = holidayEvents.length > 0 || timeOffEvents.length > 0
+
+              if (!hasEvents) {
+                return <p className="rounded-lg bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">No events on this date.</p>
+              }
+
+              return (
+                <div className="space-y-2">
+                  {holidayEvents.map((holiday) => (
+                    <button
+                      key={holiday.id}
+                      type="button"
+                      onClick={() => openHoliday(holiday)}
+                      className={cn(
+                        'flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-3 text-left transition-colors hover:shadow-sm',
+                        getHolidayColor(holiday.category),
+                      )}
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold uppercase tracking-wide">
+                          {holiday.category === 'national_holiday' ? 'National Holiday' : 'Government Collective Leave'}
+                        </span>
+                        <span className="mt-1 block text-sm font-semibold">{holiday.name}</span>
+                      </span>
+                      <span className="shrink-0 text-xs">{dayjs(holiday.date).format('DD MMM')}</span>
+                    </button>
+                  ))}
+                  {timeOffEvents.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => openTimeOff(item)}
+                      className={cn(
+                        'flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-3 text-left transition-colors hover:shadow-sm',
+                        getTimeOffColor(item.leave_type),
+                      )}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">
+                          {item.employee?.full_name || 'Employee'}
+                        </span>
+                        <span className="mt-1 block text-xs">
+                          {item.leave_type === 'joint_holiday'
+                            ? 'PUSKAPA Collective Leave'
+                            : titleCase(String(item.leave_type || 'Time Off'))}
+                          {' · '}
+                          {item.status || 'Unknown status'}
+                        </span>
+                        <span className="mt-1 block text-xs opacity-80">
+                          {dayjs(item.start_date).format('DD MMM YYYY')} – {dayjs(item.end_date).format('DD MMM YYYY')}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold">View details →</span>
+                    </button>
+                  ))}
+                </div>
+              )
+            })()}
+          </div>
+        ) : null}
+      </Drawer>
 
       <Drawer
         isOpen={isDrawerOpen}
@@ -699,7 +845,7 @@ export const IntegratedTimeoffCalendar = ({
             <div>
               <label className="input-label">Employee</label>
               <AvatarLabelGroup size="md"
-                image={selectedTimeOff.employee?.pass_photo_path || selectedTimeOff.employee?.avatar || ''}
+                image={getFileReference(selectedTimeOff.employee?.pass_photo_path) || getFileReference(selectedTimeOff.employee?.avatar)}
                 text={selectedTimeOff.employee?.full_name || 'Unknown employee'}
                 supportingText={selectedTimeOff.employee?.contract?.position}
                 statusIcon={false}
@@ -742,7 +888,7 @@ export const IntegratedTimeoffCalendar = ({
             <div>
               <label className="input-label">Person in Charge</label>
               <AvatarLabelGroup size="sm"
-                image={selectedTimeOff.pic_employee?.pass_photo_path || selectedTimeOff.pic_employee?.avatar || ''}
+                image={getFileReference(selectedTimeOff.pic_employee?.pass_photo_path) || getFileReference(selectedTimeOff.pic_employee?.avatar)}
                 text={selectedTimeOff.pic_employee?.full_name || 'Not assigned'}
                 supportingText={selectedTimeOff.pic_employee?.email}
                 statusIcon={false}
@@ -754,8 +900,8 @@ export const IntegratedTimeoffCalendar = ({
             </div>
             <div>
               <label className="input-label">Files</label>
-              {selectedTimeOff.doc_path?.length > 0 ? (
-                <FilePreview fileName={selectedTimeOff.doc_path[0]} />
+              {getFileReference(selectedTimeOff.doc_path) ? (
+                <FilePreview fileName={getFileReference(selectedTimeOff.doc_path)} />
               ) : (
                 <p className="text-sm text-gray-400">No file attached</p>
               )}
