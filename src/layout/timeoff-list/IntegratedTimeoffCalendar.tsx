@@ -10,7 +10,8 @@ import { Combobox } from '@/components/ui/combobox'
 import { cn } from '@/lib/utils'
 import { TimeoffCalendarView } from '@/layout/timeoff-list/TimeoffCalendarView'
 import { DEPARTMENT_OPTIONS, LEAVE_TYPE } from '@/utils/constant'
-import { getIndonesiaHolidaysForYear, IndonesiaHoliday } from '@/utils/indonesia-holidays'
+import { getIndonesiaHolidaysForYear } from '@/utils/indonesia-holidays'
+import type { IndonesiaHoliday } from '@/utils/indonesia-holidays'
 import { titleCase } from '@/utils/globalHelper'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
@@ -515,7 +516,7 @@ export const IntegratedTimeoffCalendar = ({
                               : 'border-orange-200 bg-orange-50 text-orange-800',
                           )}
                         >
-                          {event.item.employee?.full_name || 'Employee'} · {titleCase(event.item.leave_type)}
+                          {event.item.employee?.full_name || 'Employee'} · {titleCase(String(event.item.leave_type || ''))}
                         </button>
                       ),
                     )}
@@ -566,6 +567,14 @@ export const IntegratedTimeoffCalendar = ({
             <div className="border-t border-gray-100 pt-4">
               <label className="input-label">Official reference</label>
               <p className="text-sm text-gray-600">{selectedHoliday.source}</p>
+              <a
+                href={selectedHoliday.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-flex text-sm font-semibold text-primary-600 underline underline-offset-2"
+              >
+                View official SKB
+              </a>
               <p className="mt-2 text-xs text-gray-500">
                 This event is informational. PUSKAPA's operational calendar and annual-leave policy determine whether
                 the date is treated as a non-working day.
@@ -590,7 +599,7 @@ export const IntegratedTimeoffCalendar = ({
                 <p className="capitalize text-gray-700">
                   {selectedTimeOff.leave_type === 'joint_holiday'
                     ? 'PUSKAPA Collective Leave'
-                    : titleCase(selectedTimeOff.leave_type)}
+                    : titleCase(String(selectedTimeOff.leave_type || ''))}
                 </p>
               </div>
               <div>
