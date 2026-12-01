@@ -590,6 +590,10 @@ const TimeoffAll = () => {
                 filtrationDate={filtrationDate}
                 setFiltrationDate={setFiltrationDate}
                 wallFilterStart={wallFilterStart}
+                canManageHolidayCalendar={Boolean(
+                  userLoggedinInformation?.role?.includes(RoleDefinition.ADMIN) ||
+                    userLoggedinInformation?.role?.includes(RoleDefinition.SUPERADMIN),
+                )}
               />
             </div>
             <div>|</div>
