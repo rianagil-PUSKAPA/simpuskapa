@@ -10,9 +10,10 @@ import { Combobox } from '@/components/ui/combobox'
 import { cn } from '@/lib/utils'
 import { TimeoffCalendarView } from '@/layout/timeoff-list/TimeoffCalendarView'
 import { DEPARTMENT_OPTIONS, LEAVE_TYPE } from '@/utils/constant'
-import { getIndonesiaHolidaysForYear } from '@/utils/indonesia-holidays'
-import type { IndonesiaHoliday } from '@/utils/indonesia-holidays'
+import { getHolidayCalendar } from '@/utils/apiRequestHelper'
+import type { HolidayCalendarYear, IndonesiaHoliday } from '@/utils/indonesia-holidays'
 import { titleCase } from '@/utils/globalHelper'
+import { HolidayCalendarManager } from './HolidayCalendarManager'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
@@ -26,6 +27,7 @@ type Props = {
   filtrationDate: Date[]
   setFiltrationDate: Dispatch<SetStateAction<Date[]>>
   wallFilterStart: string
+  canManageHolidayCalendar?: boolean
 }
 type CalendarListEvent =
   | { type: 'holiday'; date: string; holiday: IndonesiaHoliday }
@@ -55,6 +57,7 @@ export const IntegratedTimeoffCalendar = ({
   filtrationDate,
   setFiltrationDate,
   wallFilterStart,
+  canManageHolidayCalendar = false,
 }: Props) => {
   const [activeView, setActiveView] = useState<CalendarView>('month')
   const [selectedDate, setSelectedDate] = useState<Dayjs>(dayjs())
@@ -67,6 +70,12 @@ export const IntegratedTimeoffCalendar = ({
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [selectedTimeOff, setSelectedTimeOff] = useState<TimeOffRow | null>(null)
   const [selectedHoliday, setSelectedHoliday] = useState<IndonesiaHoliday | null>(null)
+  const [holidays, setHolidays] = useState<IndonesiaHoliday[]>([])
+  const [holidayCalendarYears, setHolidayCalendarYears] = useState<HolidayCalendarYear[]>([])
+  const [holidayCalendarLoading, setHolidayCalendarLoading] = useState(false)
+  const [holidayCalendarError, setHolidayCalendarError] = useState('')
+  const [isHolidayCalendarManagerOpen, setIsHolidayCalendarManagerOpen] = useState(false)
+  const [holidayCalendarReloadKey, setHolidayCalendarReloadKey] = useState(0)
 
   const monthDate = activeView === 'week' ? selectedDate : dayjs(filtrationDate[0] || selectedDate.toDate())
   const monthStart = monthDate.startOf('month')
@@ -78,10 +87,33 @@ export const IntegratedTimeoffCalendar = ({
     [calendarStartKey],
   )
 
-  const holidays = useMemo(() => {
-    const years = new Set(calendarDates.map((date) => date.year()))
-    return Array.from(years).flatMap((year) => getIndonesiaHolidaysForYear(year))
-  }, [calendarDates])
+  useEffect(() => {
+    let cancelled = false
+    setHolidayCalendarLoading(true)
+    setHolidayCalendarError('')
+
+    getHolidayCalendar(dateKey(calendarStart), dateKey(calendarStart.add(41, 'day')))
+      .then((calendar) => {
+        if (cancelled) return
+        setHolidays(calendar.events || [])
+        setHolidayCalendarYears(calendar.years || [])
+      })
+      .catch((error: any) => {
+        if (cancelled) return
+        setHolidays([])
+        setHolidayCalendarYears([])
+        setHolidayCalendarError(
+          error?.response?.data?.message || 'Unable to load the official holiday calendar. Please refresh the page.',
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setHolidayCalendarLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [calendarStartKey, holidayCalendarReloadKey])
 
   const holidayByDate = useMemo(
     () =>
@@ -142,7 +174,9 @@ export const IntegratedTimeoffCalendar = ({
   const employeeCount = new Set(monthTimeOff.map((item) => item.employee_id)).size
   const nationalHolidayCount = monthHolidays.filter((holiday) => holiday.category === 'national_holiday').length
   const collectiveLeaveCount = monthHolidays.filter((holiday) => holiday.category === 'collective_leave').length
-  const hasHolidayCalendar = holidays.some((holiday) => holiday.year === monthStart.year())
+  const holidayCalendarYear = holidayCalendarYears.find((calendar) => calendar.year === monthStart.year())
+  const holidayCalendarStatus = holidayCalendarYear?.status || 'awaiting_official'
+  const hasHolidayCalendar = holidayCalendarStatus === 'official'
 
   useEffect(() => {
     if (activeView !== 'week' || !filtrationDate[0] || !filtrationDate[1]) return
@@ -231,6 +265,15 @@ export const IntegratedTimeoffCalendar = ({
           <p className="text-sm text-gray-500">Employee availability, Indonesian public holidays, and collective leave</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canManageHolidayCalendar && (
+            <button
+              type="button"
+              onClick={() => setIsHolidayCalendarManagerOpen(true)}
+              className="rounded-lg border border-primary-200 bg-white px-3 py-2 text-sm font-semibold text-primary-700 hover:bg-primary-50"
+            >
+              Manage Holiday Calendar
+            </button>
+          )}
           <button
             type="button"
             onClick={goToToday}
@@ -407,12 +450,20 @@ export const IntegratedTimeoffCalendar = ({
             />
           </div>
 
-          {!hasHolidayCalendar && (
-            <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
-              The official Indonesia holiday dataset for {monthStart.year()} has not been added yet. Employee time-off
-              records are still available.
+          {holidayCalendarError ? (
+            <div className="border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">{holidayCalendarError}</div>
+          ) : holidayCalendarLoading ? (
+            <div className="border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs text-gray-500">
+              Loading government holiday calendar…
             </div>
-          )}
+          ) : !hasHolidayCalendar ? (
+            <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+              <strong>{holidayCalendarStatus === 'draft' ? 'Calendar under HR review.' : 'Awaiting Official SKB.'}</strong>{' '}
+              {holidayCalendarStatus === 'draft'
+                ? 'The dates are hidden from the shared calendar until they are verified and published.'
+                : `No verified government holiday data is available for ${monthStart.year()} yet. Employee time-off records remain available.`}
+            </div>
+          ) : null}
 
           {activeView === 'month' && (
             <>
@@ -695,6 +746,15 @@ export const IntegratedTimeoffCalendar = ({
           </div>
         ) : null}
       </Drawer>
+
+      {canManageHolidayCalendar && (
+        <HolidayCalendarManager
+          isOpen={isHolidayCalendarManagerOpen}
+          setIsOpen={setIsHolidayCalendarManagerOpen}
+          initialYear={monthStart.year()}
+          onSaved={() => setHolidayCalendarReloadKey((current) => current + 1)}
+        />
+      )}
     </div>
   )
 }
