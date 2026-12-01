@@ -16,7 +16,7 @@ import { titleCase } from '@/utils/globalHelper'
 import { HolidayCalendarManager } from './HolidayCalendarManager'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
-import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
+import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from 'react'
 import { TimeOffRow } from 'sdk/api'
 
 type CalendarView = 'month' | 'week' | 'list'
@@ -76,7 +76,7 @@ export const IntegratedTimeoffCalendar = ({
   const [holidayCalendarError, setHolidayCalendarError] = useState('')
   const [isHolidayCalendarManagerOpen, setIsHolidayCalendarManagerOpen] = useState(false)
   const [holidayCalendarReloadKey, setHolidayCalendarReloadKey] = useState(0)
-  const [loadedHolidayRangeKey, setLoadedHolidayRangeKey] = useState('')
+  const loadedHolidayRangeKey = useRef('')
 
   useEffect(() => {
     const refreshHolidayCalendar = () => setHolidayCalendarReloadKey((current) => current + 1)
@@ -103,7 +103,7 @@ export const IntegratedTimeoffCalendar = ({
     let cancelled = false
     setHolidayCalendarLoading(true)
     setHolidayCalendarError('')
-    if (loadedHolidayRangeKey !== calendarStartKey) {
+    if (loadedHolidayRangeKey.current !== calendarStartKey) {
       setHolidays([])
       setHolidayCalendarYears([])
     }
@@ -113,7 +113,7 @@ export const IntegratedTimeoffCalendar = ({
         if (cancelled) return
         setHolidays(calendar.events || [])
         setHolidayCalendarYears(calendar.years || [])
-        setLoadedHolidayRangeKey(calendarStartKey)
+        loadedHolidayRangeKey.current = calendarStartKey
       })
       .catch((error: any) => {
         if (cancelled) return
@@ -130,7 +130,7 @@ export const IntegratedTimeoffCalendar = ({
     return () => {
       cancelled = true
     }
-  }, [calendarStartKey, holidayCalendarReloadKey, loadedHolidayRangeKey])
+  }, [calendarStartKey, holidayCalendarReloadKey]
 
   const holidayByDate = useMemo(
     () =>
