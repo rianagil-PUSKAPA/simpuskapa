@@ -563,6 +563,7 @@ export const IntegratedTimeoffCalendar = ({
                         'min-h-[112px] border-b border-r border-gray-100 p-1.5 last:border-r-0 sm:min-h-[138px] sm:p-2',
                         !isCurrentMonth && 'bg-gray-50/70',
                         isSaturday && isCurrentMonth && 'bg-gray-50/70',
+                        isSunday && 'bg-rose-50/70',
                         isSunday && isCurrentMonth && 'bg-rose-50',
                         date.isSame(selectedDate, 'day') && !isSunday && 'bg-orange-50/50',
                       )}
