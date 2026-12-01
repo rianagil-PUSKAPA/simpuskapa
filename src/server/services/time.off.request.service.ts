@@ -194,7 +194,6 @@ export class TimeOffRequestService {
               previous.end_date &&
               formatTimeOffDate(previous.start_date, 'year') !== formatTimeOffDate(previous.end_date, 'year'),
           )
-          const subjectDateFormat = differentYear ? 'D MMM YYYY' : 'D MMM'
           const subjectStart = previous.start_date
             ? formatTimeOffDate(previous.start_date, differentYear ? 'shortWithYear' : 'short')
             : '-'
