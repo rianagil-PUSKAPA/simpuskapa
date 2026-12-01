@@ -13,6 +13,7 @@ import { CoinsSwap01Icon } from '@/components/icon/CoinsSwap01Icon'
 import { Combobox } from '@/components/ui/combobox'
 import { cn } from '@/lib/utils'
 import { calendarFilterType } from '@/types/calendar'
+import { formatTimeOffDate } from '@/shared/timeoff-date'
 import {
   DEPARTMENT_OPTIONS,
   LEAVE_TYPE,
@@ -351,8 +352,8 @@ export const TimeoffCalendarView = ({
                                 <div>
                                   <p className="text-sm text-gray-400">{titleCase(item.leave_type)}</p>
                                   <span className="block text-xs font-semibold text-gray-400">
-                                    {dayjs(item.start_date).format('DD MMM ‘YY')} -{' '}
-                                    {dayjs(item.end_date).format('DD MMM ‘YY')}
+                                    {formatTimeOffDate(item.start_date, 'shortYear')} -{' '}
+                                    {formatTimeOffDate(item.end_date, 'shortYear')}
                                   </span>
                                 </div>
                                 <Button
@@ -490,7 +491,7 @@ export const TimeoffCalendarView = ({
                 <label className="input-label">Start Date</label>
                 <div>
                   <p className="w-36 text-gray-600">
-                    {dayjs(timeoffDataDetail?.start_date).format('dddd, DD MMMM YYYY')}
+                    {formatTimeOffDate(timeoffDataDetail?.start_date, 'full')}
                   </p>
                 </div>
               </div>
@@ -498,7 +499,7 @@ export const TimeoffCalendarView = ({
                 <label className="input-label">End Date</label>
                 <div>
                   <p className="w-36 text-gray-600">
-                    {dayjs(timeoffDataDetail?.end_date).format('dddd, DD MMMM YYYY')}
+                    {formatTimeOffDate(timeoffDataDetail?.end_date, 'full')}
                   </p>
                 </div>
               </div>
@@ -512,13 +513,13 @@ export const TimeoffCalendarView = ({
           <div className="flex flex-col gap-6">
             <div>
               <label className="input-label">Time Off Request Date</label>
-              <p className="text-gray-600">{dayjs(timeoffDataDetail?.created_at).format('dddd, DD MMMM YYYY')}</p>
+              <p className="text-gray-600">{formatTimeOffDate(timeoffDataDetail?.created_at, 'full')}</p>
             </div>
             <div>
               <label className="input-label">Time Off Approved Date</label>
               <p className="text-gray-600">
                 {timeoffDataDetail?.approved_at
-                  ? dayjs(timeoffDataDetail?.approved_at).format('dddd, DD MMMM YYYY')
+                  ? formatTimeOffDate(timeoffDataDetail?.approved_at, 'full')
                   : '-'}
               </p>
             </div>
