@@ -10,7 +10,8 @@ import {
 } from '@nestjs/swagger'
 import { Request, Response } from 'express'
 import { HttpBaseResponse } from '../types/base.response.dto'
-import { HolidayCalendarService, SaveHolidayCalendarInput } from '../services/holiday.calendar.service'
+import { HolidayCalendarService } from '../services/holiday.calendar.service'
+import type { SaveHolidayCalendarInput } from '../services/holiday.calendar.service'
 
 type AuthClaims = { id?: string; role?: string[] }
 
