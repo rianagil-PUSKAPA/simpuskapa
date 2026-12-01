@@ -3,6 +3,7 @@ import { PRTypes, PaymentIdentifierType } from '@/shared/pr.type'
 import { ApprovalStatusType, BucketsUnion, FinanceDashboardType, SortType } from '@/types/global'
 import { FundReceived } from '@/types/program'
 import { AnnualTeamOff } from '@/types/table'
+import type { HolidayCalendarAdminResponse, HolidayCalendarResponse, SaveHolidayCalendarInput } from './indonesia-holidays'
 import axios from 'axios'
 import file_size_url from 'file_size_url'
 import {
@@ -580,6 +581,44 @@ export const updateAnnualLeaveQuota = async (employeeId: string, quota: number):
     { quota },
     { headers: { Authorization: `Bearer ${token}` } },
   )
+}
+
+
+const holidayCalendarApiUrl = `${String(MAIN_URL_BE || '').replace(/\/$/, '')}/v1/timeoff/holiday-calendar`
+
+const holidayCalendarAuthConfig = () => ({
+  headers: { Authorization: `Bearer ${getCookie('auth_token')}` },
+})
+
+export const getHolidayCalendar = async (
+  startDate: string,
+  endDate: string,
+): Promise<HolidayCalendarResponse> => {
+  const response = await axios.get(holidayCalendarApiUrl, {
+    ...holidayCalendarAuthConfig(),
+    params: { start_date: startDate, end_date: endDate },
+  })
+  return response?.data?.data as HolidayCalendarResponse
+}
+
+export const getHolidayCalendarForAdmin = async (year: number): Promise<HolidayCalendarAdminResponse> => {
+  const response = await axios.get(
+    `${holidayCalendarApiUrl}/manage/${encodeURIComponent(year)}`,
+    holidayCalendarAuthConfig(),
+  )
+  return response?.data?.data as HolidayCalendarAdminResponse
+}
+
+export const saveHolidayCalendarForAdmin = async (
+  year: number,
+  input: SaveHolidayCalendarInput,
+): Promise<HolidayCalendarAdminResponse> => {
+  const response = await axios.put(
+    `${holidayCalendarApiUrl}/manage/${encodeURIComponent(year)}`,
+    input,
+    holidayCalendarAuthConfig(),
+  )
+  return response?.data?.data as HolidayCalendarAdminResponse
 }
 
 export const getAnnualLeave = async (year: string) => {
