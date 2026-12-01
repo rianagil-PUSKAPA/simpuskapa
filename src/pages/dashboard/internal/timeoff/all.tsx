@@ -59,9 +59,7 @@ const Dashboard: any = dynamic(() => import('@/layout/Dashboard').then((mod) => 
 const IntegratedTimeoffCalendar: any = dynamic(() =>
   import('@/layout/timeoff-list/IntegratedTimeoffCalendar').then((mod) => mod.IntegratedTimeoffCalendar),
 )
-const TimeoffListView: any = dynamic(() =>
-  import('@/layout/timeoff-list/TimeoffListView').then((mod) => mod.TimeoffListView),
-)
+
 
 type ModalStatement = {
   newTimeoff: boolean
@@ -76,10 +74,9 @@ const TimeoffAll = () => {
   // Tab configuration object for better maintainability
   const TAB_CONFIG = {
     'calendar-view': { index: 0, slug: 'calendar-view' },
-    'list-view': { index: 1, slug: 'list-view' },
-    '': { index: 2, slug: '' },
-    'annual-leave': { index: 3, slug: 'annual-leave' },
-    'collective-leave': { index: 4, slug: 'collective-leave' },
+    '': { index: 1, slug: '' },
+    'annual-leave': { index: 2, slug: 'annual-leave' },
+    'collective-leave': { index: 3, slug: 'collective-leave' },
   } as const
 
   type TabSlug = keyof typeof TAB_CONFIG
@@ -576,7 +573,7 @@ const TimeoffAll = () => {
             ) : null}
           </div>
           <HorizontalTabs
-            tabLists={['Calendar View', 'List View', '|', 'Annual Leaves', 'Cuti Bersama']}
+            tabLists={['Calendar', '|', 'Annual Leaves', 'Cuti Bersama']}
             disabled={['|']}
             type="underline"
             size="sm"
@@ -592,14 +589,6 @@ const TimeoffAll = () => {
                 filtrationDate={filtrationDate}
                 setFiltrationDate={setFiltrationDate}
                 wallFilterStart={wallFilterStart}
-              />
-            </div>
-            <div>
-              <TimeoffListView
-                employeeTimeoffData={employeeTimeoffData}
-                handleDateRangePicker={handleDateRangePicker}
-                filtrationDate={filtrationDate}
-                setFiltrationDate={setFiltrationDate}
               />
             </div>
             <div>|</div>
