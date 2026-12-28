@@ -10,6 +10,7 @@ import { PairJWT } from '@server/types/user.dto'
 import { CommonRedisClient } from '@server/common/memached.client'
 import { EmployeeRepository } from '@server/repositories/employee.repository'
 import { MailRepository } from '@server/repositories/mail.repository'
+import { EmailNotificationSettingsRepository } from '@server/repositories/email-notification-settings.repository'
 
 @Injectable()
 export class UserService {
@@ -22,7 +23,16 @@ export class UserService {
     private employeeRepo: EmployeeRepository,
     private cacheClient: CommonRedisClient,
     private mailRepo: MailRepository,
+    private emailNotificationSettingsRepo: EmailNotificationSettingsRepository,
   ) {}
+
+  async getEmailNotificationsEnabled(): Promise<boolean> {
+    return this.emailNotificationSettingsRepo.isEmailNotificationsEnabled()
+  }
+
+  async updateEmailNotificationsEnabled(enabled: boolean, updatedBy: string): Promise<boolean> {
+    return this.emailNotificationSettingsRepo.setEmailNotificationsEnabled(enabled, updatedBy)
+  }
 
   async forgotPassword(email: string) {
     const user = await this.userRepo.getUserByEmail(email)
@@ -57,7 +67,7 @@ export class UserService {
 
     templateValues.set('{{.BUTTON_TITLE}}', 'Login ke SIM PUSKAPA')
 
-    await this.mailRepo.sendNotificationNoReply('Password Sementara SIM PUSKAPA', user.email, templateValues)
+    await this.mailRepo.sendNotificationNoReply('Password Sementara SIM PUSKAPA', user.email, templateValues, 'Security')
 
     await this.cacheClient.cacheClient.del(`session:${user.id}`)
 

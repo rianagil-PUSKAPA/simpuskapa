@@ -13,7 +13,12 @@ export class MailRepository {
     private userRepo: UserRepository,
   ) {}
 
-  async sendNotificationNoReply(subject: string, mailTo: string, templateValues: Map<string, string>): Promise<any> {
+  async sendNotificationNoReply(
+    subject: string,
+    mailTo: string,
+    templateValues: Map<string, string>,
+    category = 'Notification',
+  ): Promise<any> {
     let templateFile = fs.readFileSync(
       path.resolve(__dirname, '../../../src/server/common/mail.notif.template.html'),
       'utf-8',
@@ -38,7 +43,7 @@ export class MailRepository {
       to: recipients,
       subject: subject,
       html: templateFile,
-      category: 'Notification',
+      category,
     })
 
     console.log('Message sent: %s', info)
@@ -185,7 +190,7 @@ export class MailRepository {
       to: recipients,
       subject: 'Password Sementara SIM PUSKAPA',
       html: templateFile,
-      category: 'Notification',
+      category: 'Security',
     })
 
     console.log('Forgot password email sent: %s', info)

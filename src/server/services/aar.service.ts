@@ -244,7 +244,7 @@ export class AarService {
         html = html.replaceAll(token, value)
       }
 
-      await this.mail.client.send({
+      const mailResult = (await this.mail.client.send({
         from: { email: 'notification@sim.puskapa.org', name: 'SIM PUSKAPA' },
         to: [{ email: TEST_RECIPIENT }],
         subject,
@@ -258,7 +258,14 @@ export class AarService {
             disposition: 'attachment',
           },
         ],
-      })
+      })) as any
+      if (mailResult?.suppressedByMaintenance) {
+        await this.db.aar_reports.update({
+          where: { id },
+          data: { email_status: 'not_sent', email_error: null },
+        })
+        return this.fetchOne(id)
+      }
       await this.db.aar_reports.update({ where: { id }, data: { email_status: 'sent', email_error: null } })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Mail server error'

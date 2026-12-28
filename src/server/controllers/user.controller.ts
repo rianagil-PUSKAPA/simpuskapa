@@ -56,6 +56,56 @@ export class UserController {
   private lang = Language.use(new BaseLanguageDefinition())
   constructor(private readonly userService: UserService) {}
 
+  private getEmailNotificationAdminClaims(request: Request): { id: string } {
+    let claims: { id?: string; role?: string[] | string }
+
+    try {
+      claims = JSON.parse(String(request.headers.authorization || ''))
+    } catch {
+      throw new ForbiddenException('Email notification settings are restricted to admin and superadmin')
+    }
+
+    const roles = Array.isArray(claims.role) ? claims.role : typeof claims.role === 'string' ? [claims.role] : []
+    const canManage = roles.some((role) => ['admin', 'superadmin'].includes(String(role).toLowerCase()))
+
+    if (!canManage || !claims.id) {
+      throw new ForbiddenException('Email notification settings are restricted to admin and superadmin')
+    }
+
+    return { id: claims.id }
+  }
+
+  @Get('/v1/settings/email-notifications')
+  @ApiBearerAuth()
+  async getEmailNotificationSettings(@Req() request: Request, @Res() response: Response): Promise<Response> {
+    this.getEmailNotificationAdminClaims(request)
+    const enabled = await this.userService.getEmailNotificationsEnabled()
+
+    return response
+      .status(HttpStatus.OK)
+      .send(new HttpBaseResponse(this.lang.lang(LD.RESPONSE_OK), { enabled }))
+  }
+
+  @Put('/v1/settings/email-notifications')
+  @ApiBearerAuth()
+  async updateEmailNotificationSettings(
+    @Body() body: { enabled?: boolean },
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<Response> {
+    const claims = this.getEmailNotificationAdminClaims(request)
+
+    if (typeof body?.enabled !== 'boolean') {
+      throw new ServerBadRequest('Field enabled must be a boolean')
+    }
+
+    const enabled = await this.userService.updateEmailNotificationsEnabled(body.enabled, claims.id)
+
+    return response
+      .status(HttpStatus.OK)
+      .send(new HttpBaseResponse(this.lang.lang(LD.RESPONSE_UPDATED, ['Email Notification Setting']), { enabled }))
+  }
+
   @Get('/v1/auth/refresh')
   @ApiTags(UserController.apiTags)
   @ApiOperation({ summary: 'refresh auth' })

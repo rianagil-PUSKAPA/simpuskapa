@@ -539,3 +539,10 @@ model aar_reports {
   @@index([created_at])
 }
 
+model system_settings {
+  key        String   @id @db.VarChar(100)
+  value      Boolean  @default(true)
+  updated_by String?  @db.VarChar(55)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
