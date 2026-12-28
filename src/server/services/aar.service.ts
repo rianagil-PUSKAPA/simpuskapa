@@ -311,8 +311,8 @@ export class AarService {
   async retryEmail(id: string, user: Claims) {
     const report = await this.fetchOne(id)
     if (!this.allowed(user, report.created_by)) throw new ForbiddenException('Tidak punya akses')
-    if (report.status !== 'submitted' || report.email_status !== 'failed')
-      throw new BadRequestException('Tidak ada email gagal yang dapat diulang')
+    if (report.status !== 'submitted' || !['failed', 'not_sent'].includes(report.email_status))
+      throw new BadRequestException('Tidak ada email yang dapat dikirim ulang')
     return this.sendEmail(id)
   }
 }
