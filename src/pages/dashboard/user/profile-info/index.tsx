@@ -15,7 +15,11 @@ import { User01Icon } from '@/components/icon/User01Icon'
 import { Dashboard } from '@/layout/Dashboard'
 import { useDashboardContext } from '@/providers/DashboardProvider'
 import { theme } from '@/types/themes'
-import { getPersonalizedNotification } from '@/utils/apiRequestHelper'
+import {
+  getPersonalizedNotification,
+  getWorkflowEmailNotificationsEnabled,
+  setWorkflowEmailNotificationsEnabled,
+} from '@/utils/apiRequestHelper'
 import { MAIN_URL_FE } from '@/utils/constant'
 import type { GetServerSideProps } from 'next'
 import { NextSeo } from 'next-seo'
@@ -76,6 +80,14 @@ export default function ProfileInfo() {
   const { userLoggedinInformation: user } = useDashboardContext()
   const router = useRouter()
   const [confirmLogout, setConfirmLogout] = useState(false)
+  const [workflowEmailNotificationsEnabled, setWorkflowEmailNotificationsEnabledState] = useState<boolean | null>(null)
+  const [savingWorkflowEmailNotifications, setSavingWorkflowEmailNotifications] = useState(false)
+  const [workflowEmailSettingsError, setWorkflowEmailSettingsError] = useState('')
+
+  const userRoles = Array.isArray(user?.role) ? user.role : [user?.role]
+  const canManageWorkflowEmailNotifications = userRoles.some(
+    (role) => typeof role === 'string' && ['admin', 'superadmin'].includes(role.toLowerCase()),
+  )
 
   const { data: notification, trigger: loadNotifications } = useSWRMutation(
     'profileInfoNotifications',
@@ -85,6 +97,48 @@ export default function ProfileInfo() {
   useEffect(() => {
     loadNotifications()
   }, [loadNotifications])
+
+  useEffect(() => {
+    if (!canManageWorkflowEmailNotifications) return
+
+    let isActive = true
+    getWorkflowEmailNotificationsEnabled()
+      .then((enabled) => {
+        if (isActive) setWorkflowEmailNotificationsEnabledState(enabled)
+      })
+      .catch((error) => {
+        console.error('Failed to load workflow email notification setting:', error)
+        if (isActive) setWorkflowEmailSettingsError('Status notifikasi email tidak dapat dimuat.')
+      })
+
+    return () => {
+      isActive = false
+    }
+  }, [canManageWorkflowEmailNotifications])
+
+  const toggleWorkflowEmailNotifications = async () => {
+    if (
+      !canManageWorkflowEmailNotifications ||
+      workflowEmailNotificationsEnabled === null ||
+      savingWorkflowEmailNotifications
+    ) {
+      return
+    }
+
+    const nextValue = !workflowEmailNotificationsEnabled
+    setSavingWorkflowEmailNotifications(true)
+    setWorkflowEmailSettingsError('')
+
+    try {
+      const savedValue = await setWorkflowEmailNotificationsEnabled(nextValue)
+      setWorkflowEmailNotificationsEnabledState(savedValue)
+    } catch (error) {
+      console.error('Failed to update workflow email notification setting:', error)
+      setWorkflowEmailSettingsError('Pengaturan gagal disimpan. Silakan coba lagi.')
+    } finally {
+      setSavingWorkflowEmailNotifications(false)
+    }
+  }
 
   const approval = {
     timeoff: Number(notification?.need_approval_timeoff_total || 0),
@@ -161,6 +215,52 @@ export default function ProfileInfo() {
                 icon={<AlarmClockOffIcon className="h-5 w-5 stroke-primary-600" />}
                 tone="green"
               />
+              {canManageWorkflowEmailNotifications && (
+                <div className="flex items-center justify-between gap-4 border-t border-gray-100 px-5 py-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <Mail02Icon className="h-5 w-5 shrink-0 stroke-primary-600" />
+                      <strong className="text-sm font-semibold text-gray-900">Workflow Email Notifications</strong>
+                    </div>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Matikan saat maintenance untuk menghentikan email notifikasi workflow ke seluruh akun
+                      @puskapa.org.
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-gray-700" aria-live="polite">
+                      {workflowEmailNotificationsEnabled === null
+                        ? 'Memuat status...'
+                        : workflowEmailNotificationsEnabled
+                          ? 'Status: ON — email notifikasi aktif'
+                          : 'Status: OFF — email notifikasi ditahan'}
+                    </p>
+                    {workflowEmailSettingsError && (
+                      <p className="mt-1 text-xs text-red-600" role="alert">
+                        {workflowEmailSettingsError}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={workflowEmailNotificationsEnabled === true}
+                    aria-label="Workflow email notifications"
+                    disabled={workflowEmailNotificationsEnabled === null || savingWorkflowEmailNotifications}
+                    onClick={toggleWorkflowEmailNotifications}
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                      workflowEmailNotificationsEnabled ? 'bg-primary-600' : 'bg-gray-300'
+                    }`}
+                  >
+                    <span
+                      className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                        workflowEmailNotificationsEnabled ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                    <span className="sr-only">
+                      {workflowEmailNotificationsEnabled ? 'Turn email notifications off' : 'Turn email notifications on'}
+                    </span>
+                  </button>
+                </div>
+              )}
             </ProfileSection>
 
             <ProfileSection

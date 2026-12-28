@@ -64,6 +64,26 @@ export const employeeTimeOffApi = new EmployeeTimeOffApi(createAPIConfig(), '', 
 
 export const metadataApi = new MetadataApi(createAPIConfig(), '', createAxiosInstance())
 
+const workflowEmailNotificationSettingsUrl = `${String(MAIN_URL_BE || '').replace(/\/$/, '')}/v1/settings/workflow-email-notifications`
+
+export const getWorkflowEmailNotificationsEnabled = async (): Promise<boolean> => {
+  const token = getCookie('auth_token')
+  const response = await axios.get(workflowEmailNotificationSettingsUrl, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  return response?.data?.data?.enabled === true
+}
+
+export const setWorkflowEmailNotificationsEnabled = async (enabled: boolean): Promise<boolean> => {
+  const token = getCookie('auth_token')
+  const response = await axios.put(
+    workflowEmailNotificationSettingsUrl,
+    { enabled },
+    { headers: { Authorization: `Bearer ${token}` } },
+  )
+  return response?.data?.data?.enabled === true
+}
+
 export const employeePerformanceApi = new EmployeePerformanceApi(createAPIConfig(), '', createAxiosInstance())
 
 export async function getOpenUrl(bucket: BucketsUnion, key: string, expiry = 500, countSize = false): Promise<OpenUrl> {
