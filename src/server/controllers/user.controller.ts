@@ -28,6 +28,7 @@ import {
 import { Request, Response } from 'express'
 
 import { UserService } from '@server/services/user.service'
+import { MailRepository } from '@server/repositories/mail.repository'
 import { HttpBaseResponse } from '@server/types/base.response.dto'
 import {
   CreateUserRequest,
@@ -48,13 +49,73 @@ import { BaseLanguageDefinition, LD } from '@/i18n/base.language.definition'
 import { Language } from '@/i18n/language'
 import { ApplicationContext } from '@server/common/acl.gate'
 import { ServerBadRequest } from '@/shared/server.errors'
+import { RoleDefinition } from '@/shared/role.access'
 
 @Controller()
 export class UserController {
   private readonly logger = new Logger(UserController.name)
   private static readonly apiTags = 'identity'
   private lang = Language.use(new BaseLanguageDefinition())
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly mailRepository: MailRepository,
+  ) {}
+
+  private assertWorkflowNotificationSettingsAccess(request: Request): void {
+    const authorization = request.headers['authorization']
+    if (typeof authorization !== 'string') {
+      throw new ForbiddenException('Only admin and superadmin can manage workflow email notifications')
+    }
+
+    const claims = JSON.parse(authorization)
+    const roles = Array.isArray(claims?.role) ? claims.role : [claims?.role]
+    const canManage = roles.some(
+      (role) =>
+        typeof role === 'string' &&
+        [RoleDefinition.ADMIN, RoleDefinition.SUPERADMIN].includes(role.toLowerCase()),
+    )
+
+    if (!canManage) {
+      throw new ForbiddenException('Only admin and superadmin can manage workflow email notifications')
+    }
+  }
+
+  @Get('/v1/settings/workflow-email-notifications')
+  @ApiTags(UserController.apiTags)
+  @ApiOperation({ summary: 'get global workflow email notification setting' })
+  @ApiBearerAuth()
+  async getWorkflowEmailNotificationSettings(
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<Response> {
+    this.assertWorkflowNotificationSettingsAccess(request)
+    const enabled = await this.mailRepository.getWorkflowEmailNotificationsEnabled()
+
+    return response
+      .status(HttpStatus.OK)
+      .send(new HttpBaseResponse('Workflow email notification setting loaded', { enabled }))
+  }
+
+  @Put('/v1/settings/workflow-email-notifications')
+  @ApiTags(UserController.apiTags)
+  @ApiOperation({ summary: 'update global workflow email notification setting' })
+  @ApiBearerAuth()
+  async updateWorkflowEmailNotificationSettings(
+    @Body() body: { enabled?: boolean },
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<Response> {
+    this.assertWorkflowNotificationSettingsAccess(request)
+    if (typeof body?.enabled !== 'boolean') {
+      throw new ServerBadRequest('The enabled field must be a boolean')
+    }
+
+    const enabled = await this.mailRepository.setWorkflowEmailNotificationsEnabled(body.enabled)
+
+    return response
+      .status(HttpStatus.OK)
+      .send(new HttpBaseResponse('Workflow email notification setting updated', { enabled }))
+  }
 
   @Get('/v1/auth/refresh')
   @ApiTags(UserController.apiTags)

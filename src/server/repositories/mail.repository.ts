@@ -4,14 +4,38 @@ import * as fs from 'fs'
 import path from 'path'
 import { EmployeeRepository } from './employee.repository'
 import { UserRepository } from './user.repository'
+import { CommonRedisClient } from '@server/common/memached.client'
 
 @Injectable()
 export class MailRepository {
+  private readonly workflowEmailNotificationsKey = 'settings:workflow-email-notifications-enabled'
+
   constructor(
     public mailTransporter: MailTransporter,
     private employeeRepo: EmployeeRepository,
     private userRepo: UserRepository,
+    private readonly redisClient: CommonRedisClient,
   ) {}
+
+  async getWorkflowEmailNotificationsEnabled(): Promise<boolean> {
+    const value = await this.redisClient.cacheClient.get(this.workflowEmailNotificationsKey)
+    return value === null ? true : value === 'true'
+  }
+
+  async setWorkflowEmailNotificationsEnabled(enabled: boolean): Promise<boolean> {
+    await this.redisClient.cacheClient.set(this.workflowEmailNotificationsKey, enabled ? 'true' : 'false')
+    return enabled
+  }
+
+  private async areWorkflowEmailNotificationsEnabled(): Promise<boolean> {
+    try {
+      return await this.getWorkflowEmailNotificationsEnabled()
+    } catch (error) {
+      // Fail closed: a Redis read failure must not accidentally release a burst of maintenance emails.
+      console.error('SIM PUSKAPA workflow email setting could not be read; suppressing workflow email delivery.', error)
+      return false
+    }
+  }
 
   async sendNotificationNoReply(subject: string, mailTo: string, templateValues: Map<string, string>): Promise<any> {
     let templateFile = fs.readFileSync(
@@ -44,6 +68,19 @@ export class MailRepository {
     console.log('Message sent: %s', info)
   }
 
+  async sendWorkflowNotificationNoReply(
+    subject: string,
+    mailTo: string,
+    templateValues: Map<string, string>,
+  ): Promise<any> {
+    if (!(await this.areWorkflowEmailNotificationsEnabled())) {
+      console.info('SIM PUSKAPA workflow email notifications are OFF; skipping workflow notification email.')
+      return
+    }
+
+    return this.sendNotificationNoReply(subject, mailTo, templateValues)
+  }
+
   // Workflow mail is strictly role/assignment-based and sent only to active @puskapa.org accounts.
   // A delivery failure must never roll back a transaction that has already been saved.
   private isEligibleWorkflowEmail(email: string | null | undefined): email is string {
@@ -66,6 +103,11 @@ export class MailRepository {
     url: string,
     buttonTitle = 'Open SIM PUSKAPA',
   ): Promise<void> {
+    if (!(await this.areWorkflowEmailNotificationsEnabled())) {
+      console.info('SIM PUSKAPA workflow email notifications are OFF; skipping workflow email delivery.')
+      return
+    }
+
     const link = url.startsWith('https://sim.puskapa.org/') ? url : 'https://sim.puskapa.org/dashboard'
 
     const templateValues = new Map<string, string>([
