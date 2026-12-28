@@ -44,6 +44,7 @@ import { GeneralRepository } from './repositories/general.repository'
 import { CommonRedisClient } from './common/memached.client'
 import { NotificationRepository } from './repositories/notification.repository'
 import { MailRepository } from './repositories/mail.repository'
+import { EmailNotificationSettingsRepository } from './repositories/email-notification-settings.repository'
 import { MailTransporter } from './commands/mail.transporter'
 import { AarController } from './controllers/aar.controller'
 import { AarService } from './services/aar.service'
@@ -97,6 +98,7 @@ import { AarService } from './services/aar.service'
     PRServiceService,
     PRRepository,
     MailRepository,
+    EmailNotificationSettingsRepository,
     AarService,
   ],
 })

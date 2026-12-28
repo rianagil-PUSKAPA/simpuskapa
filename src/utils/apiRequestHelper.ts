@@ -137,6 +137,36 @@ export const getPersonalizedNotification = async () => {
   const logs = await metadataApi.metadataControllerGetPersonalizedNotification()
   return logs?.data?.data
 }
+
+export const getEmailNotificationSetting = async (): Promise<boolean> => {
+  const token = getCookie('auth_token')
+  if (!token) throw new Error('Session login tidak ditemukan')
+
+  const url = `${String(MAIN_URL_BE || '').replace(/\/$/, '')}/v1/settings/email-notifications`
+  const response = await axios.get(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  const enabled = response?.data?.data?.enabled
+
+  if (typeof enabled !== 'boolean') throw new Error('Status notifikasi email tidak valid')
+  return enabled
+}
+
+export const updateEmailNotificationSetting = async (enabled: boolean): Promise<boolean> => {
+  const token = getCookie('auth_token')
+  if (!token) throw new Error('Session login tidak ditemukan')
+
+  const url = `${String(MAIN_URL_BE || '').replace(/\/$/, '')}/v1/settings/email-notifications`
+  const response = await axios.put(
+    url,
+    { enabled },
+    { headers: { Authorization: `Bearer ${token}` } },
+  )
+  const saved = response?.data?.data?.enabled
+
+  if (typeof saved !== 'boolean') throw new Error('Status notifikasi email tidak valid')
+  return saved
+}
 export const getMetadataFinanceDashboard = async (year: string) => {
   if (!year) return
   const logs = await metadataApi.metadataControllerGetDashoardFinance(year)

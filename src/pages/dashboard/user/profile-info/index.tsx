@@ -15,7 +15,7 @@ import { User01Icon } from '@/components/icon/User01Icon'
 import { Dashboard } from '@/layout/Dashboard'
 import { useDashboardContext } from '@/providers/DashboardProvider'
 import { theme } from '@/types/themes'
-import { getPersonalizedNotification } from '@/utils/apiRequestHelper'
+import { getEmailNotificationSetting, getPersonalizedNotification, updateEmailNotificationSetting } from '@/utils/apiRequestHelper'
 import { MAIN_URL_FE } from '@/utils/constant'
 import type { GetServerSideProps } from 'next'
 import { NextSeo } from 'next-seo'
@@ -76,6 +76,14 @@ export default function ProfileInfo() {
   const { userLoggedinInformation: user } = useDashboardContext()
   const router = useRouter()
   const [confirmLogout, setConfirmLogout] = useState(false)
+  const userRoles = Array.isArray(user?.role) ? user.role : typeof user?.role === 'string' ? [user.role] : []
+  const canManageEmailNotifications = userRoles.some((role) =>
+    ['admin', 'superadmin'].includes(String(role).toLowerCase()),
+  )
+  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState<boolean | null>(null)
+  const [isLoadingEmailSetting, setIsLoadingEmailSetting] = useState(false)
+  const [isSavingEmailSetting, setIsSavingEmailSetting] = useState(false)
+  const [emailSettingError, setEmailSettingError] = useState('')
 
   const { data: notification, trigger: loadNotifications } = useSWRMutation(
     'profileInfoNotifications',
@@ -85,6 +93,33 @@ export default function ProfileInfo() {
   useEffect(() => {
     loadNotifications()
   }, [loadNotifications])
+
+  useEffect(() => {
+    if (!canManageEmailNotifications) return
+
+    let cancelled = false
+    setIsLoadingEmailSetting(true)
+    setEmailSettingError('')
+
+    getEmailNotificationSetting()
+      .then((enabled) => {
+        if (!cancelled) setEmailNotificationsEnabled(enabled)
+      })
+      .catch((error) => {
+        console.error('Failed to load email notification setting:', error)
+        if (!cancelled) {
+          setEmailNotificationsEnabled(null)
+          setEmailSettingError('Status pengaturan tidak dapat dimuat. Refresh halaman untuk mencoba lagi.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingEmailSetting(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [canManageEmailNotifications])
 
   const approval = {
     timeoff: Number(notification?.need_approval_timeoff_total || 0),
@@ -100,6 +135,24 @@ export default function ProfileInfo() {
   const tracking = {
     requisition: Number(notification?.tracking_rf_total || 0),
     payment: Number(notification?.tracking_pr_total || 0),
+  }
+
+  const toggleEmailNotifications = async () => {
+    if (emailNotificationsEnabled === null || isSavingEmailSetting || isLoadingEmailSetting) return
+
+    const nextValue = !emailNotificationsEnabled
+    setIsSavingEmailSetting(true)
+    setEmailSettingError('')
+
+    try {
+      const savedValue = await updateEmailNotificationSetting(nextValue)
+      setEmailNotificationsEnabled(savedValue)
+    } catch (error) {
+      console.error('Failed to update email notification setting:', error)
+      setEmailSettingError('Pengaturan gagal disimpan. Coba kembali setelah koneksi tersedia.')
+    } finally {
+      setIsSavingEmailSetting(false)
+    }
   }
 
   const logout = () => {
@@ -161,6 +214,76 @@ export default function ProfileInfo() {
                 icon={<AlarmClockOffIcon className="h-5 w-5 stroke-primary-600" />}
                 tone="green"
               />
+              {canManageEmailNotifications && (
+                <div className="mt-2 flex flex-col gap-3 border-t border-gray-100 px-3 py-4 sm:flex-row sm:items-center">
+                  <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[13px] bg-orange-50">
+                    <Mail02Icon className="h-5 w-5 stroke-primary-600" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="text-sm font-semibold text-gray-700">Email Notifications</strong>
+                      <span
+                        className={`rounded-full px-2 py-1 text-[10px] font-bold ${
+                          emailNotificationsEnabled === null
+                            ? 'bg-gray-100 text-gray-600'
+                            : emailNotificationsEnabled
+                              ? 'bg-green-50 text-green-700'
+                              : 'bg-orange-50 text-orange-700'
+                        }`}
+                      >
+                        {isLoadingEmailSetting
+                          ? 'MEMUAT'
+                          : emailNotificationsEnabled === null
+                            ? 'TIDAK TERSEDIA'
+                            : emailNotificationsEnabled
+                              ? 'ON'
+                              : 'OFF'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-5 text-gray-500">
+                      {emailNotificationsEnabled === null
+                        ? 'Status pengiriman email notifikasi belum dapat dipastikan.'
+                        : emailNotificationsEnabled
+                          ? 'Aktif — email notifikasi workflow dikirim ke akun aktif @puskapa.org.'
+                          : 'Nonaktif — seluruh email notifikasi workflow dihentikan untuk semua pengguna.'}
+                    </p>
+                    <p className="mt-1 text-[11px] leading-5 text-gray-400">
+                      Pengaturan global. Notifikasi dalam aplikasi dan email reset password tetap berjalan.
+                    </p>
+                    {emailSettingError && (
+                      <p className="mt-2 text-xs text-red-600" role="alert">
+                        {emailSettingError}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={emailNotificationsEnabled === true}
+                    aria-label={
+                      emailNotificationsEnabled ? 'Nonaktifkan notifikasi email' : 'Aktifkan notifikasi email'
+                    }
+                    disabled={
+                      isLoadingEmailSetting || isSavingEmailSetting || emailNotificationsEnabled === null
+                    }
+                    onClick={() => {
+                      void toggleEmailNotifications()
+                    }}
+                    className={`relative inline-flex h-7 w-12 flex-shrink-0 items-center rounded-full p-[3px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                      emailNotificationsEnabled ? 'bg-green-600' : 'bg-gray-300'
+                    }`}
+                  >
+                    <span
+                      className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                        emailNotificationsEnabled ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                    <span className="sr-only">
+                      {emailNotificationsEnabled ? 'Notifikasi email aktif' : 'Notifikasi email nonaktif'}
+                    </span>
+                  </button>
+                </div>
+              )}
             </ProfileSection>
 
             <ProfileSection

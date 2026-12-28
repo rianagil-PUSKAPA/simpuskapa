@@ -244,7 +244,7 @@ export class AarService {
         html = html.replaceAll(token, value)
       }
 
-      await this.mail.client.send({
+      const mailResult = (await this.mail.client.send({
         from: { email: 'notification@sim.puskapa.org', name: 'SIM PUSKAPA' },
         to: [{ email: TEST_RECIPIENT }],
         subject,
@@ -258,7 +258,14 @@ export class AarService {
             disposition: 'attachment',
           },
         ],
-      })
+      })) as any
+      if (mailResult?.suppressedByMaintenance) {
+        await this.db.aar_reports.update({
+          where: { id },
+          data: { email_status: 'not_sent', email_error: null },
+        })
+        return this.fetchOne(id)
+      }
       await this.db.aar_reports.update({ where: { id }, data: { email_status: 'sent', email_error: null } })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Mail server error'
@@ -304,8 +311,8 @@ export class AarService {
   async retryEmail(id: string, user: Claims) {
     const report = await this.fetchOne(id)
     if (!this.allowed(user, report.created_by)) throw new ForbiddenException('Tidak punya akses')
-    if (report.status !== 'submitted' || report.email_status !== 'failed')
-      throw new BadRequestException('Tidak ada email gagal yang dapat diulang')
+    if (report.status !== 'submitted' || !['failed', 'not_sent'].includes(report.email_status))
+      throw new BadRequestException('Tidak ada email yang dapat dikirim ulang')
     return this.sendEmail(id)
   }
 }
