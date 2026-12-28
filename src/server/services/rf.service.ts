@@ -182,7 +182,7 @@ export class RfServiceService {
         `https://sim.puskapa.org/dashboard/procurement/${program.id}/detail/${rf.program_project_related_id}/${rf.id}`,
       )
 
-      await this.mailRepo.sendNotificationNoReply(
+      await this.mailRepo.sendWorkflowNotificationNoReply(
         `${typeLabel} RF Approval Request`,
         approvalEmployee.user.email,
         tempVal,

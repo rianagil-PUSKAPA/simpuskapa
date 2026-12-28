@@ -123,7 +123,7 @@ export class PRServiceService {
     for (const financeTeam of financeTeamMembers) {
       if (!financeTeam.user?.email) continue
 
-      await this.mailRepo.sendNotificationNoReply(`New ${label} - Finance Checking`, financeTeam.user.email, tempVal)
+      await this.mailRepo.sendWorkflowNotificationNoReply(`New ${label} - Finance Checking`, financeTeam.user.email, tempVal)
     }
   }
 
@@ -159,7 +159,7 @@ export class PRServiceService {
 
     tempVal.set('{{.BUTTON_URL}}', `https://sim.puskapa.org/dashboard/finance/payment-request/${pr.id}`)
 
-    await this.mailRepo.sendNotificationNoReply(`${label} Approval Request`, approver.user.email, tempVal)
+    await this.mailRepo.sendWorkflowNotificationNoReply(`${label} Approval Request`, approver.user.email, tempVal)
   }
 
   private async notifyPaymentRequester(

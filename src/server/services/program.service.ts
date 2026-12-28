@@ -266,7 +266,7 @@ export class ProgramService {
       )
       tempVal.set('{{.BUTTON_TITLE}}', 'Review Revision Request')
       tempVal.set('{{.BUTTON_URL}}', `https://sim.puskapa.org/dashboard/project/${program.id}?tab=budget-needs`)
-      await this.mailRepo.sendNotificationNoReply('Budget Revision Approval Request', approver.user.email, tempVal)
+      await this.mailRepo.sendWorkflowNotificationNoReply('Budget Revision Approval Request', approver.user.email, tempVal)
     }
 
     await this.generalRepo.createLog({
@@ -359,7 +359,7 @@ export class ProgramService {
         )
         tempVal.set('{{.BUTTON_TITLE}}', approved ? 'Edit Budget Needs' : 'View Revision Request')
         tempVal.set('{{.BUTTON_URL}}', `https://sim.puskapa.org/dashboard/project/${program.id}?tab=budget-needs`)
-        await this.mailRepo.sendNotificationNoReply(
+        await this.mailRepo.sendWorkflowNotificationNoReply(
           approved ? 'Budget Revision Approved' : 'Budget Revision Rejected',
           requester.user.email,
           tempVal,
@@ -483,7 +483,7 @@ export class ProgramService {
       tempVal.set('{{.BUTTON_URL}}', `https://sim.puskapa.org/dashboard/project/${program.id}?tab=budget-needs`)
 
       if (gm.user?.email) {
-        await this.mailRepo.sendNotificationNoReply('Budget Needs Approval Request', gm.user.email, tempVal)
+        await this.mailRepo.sendWorkflowNotificationNoReply('Budget Needs Approval Request', gm.user.email, tempVal)
       }
 
       await this.generalRepo.createLog({
@@ -538,7 +538,7 @@ export class ProgramService {
 
         tempVal.set('{{.BUTTON_URL}}', `https://sim.puskapa.org/dashboard/project/${program.id}?tab=budget-needs`)
 
-        await this.mailRepo.sendNotificationNoReply('Budget Needs Approval Request', approver.user.email, tempVal)
+        await this.mailRepo.sendWorkflowNotificationNoReply('Budget Needs Approval Request', approver.user.email, tempVal)
       }
     }
 
@@ -1177,7 +1177,7 @@ export class ProgramService {
         tempVal.set('{{.BUTTON_URL}}', `https://sim.puskapa.org/dashboard/project/${program.id}`)
 
         if (submittedBy?.user?.email) {
-          await this.mailRepo.sendNotificationNoReply('Budget Needs Approval Request', submittedBy.user.email, tempVal)
+          await this.mailRepo.sendWorkflowNotificationNoReply('Budget Needs Approval Request', submittedBy.user.email, tempVal)
         }
       }
 
@@ -1263,7 +1263,7 @@ export class ProgramService {
     tempVal.set('{{.BUTTON_TITLE}}', 'Open Project')
     tempVal.set('{{.BUTTON_URL}}', `https://sim.puskapa.org/dashboard/project/${inserted.id}`)
 
-    await this.mailRepo.sendNotificationNoReply(
+    await this.mailRepo.sendWorkflowNotificationNoReply(
       `Project ${inserted.program_name} was created by ${employee[0].full_name}`,
       employee[0].user.email,
       tempVal,

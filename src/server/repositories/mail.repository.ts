@@ -68,6 +68,19 @@ export class MailRepository {
     console.log('Message sent: %s', info)
   }
 
+  async sendWorkflowNotificationNoReply(
+    subject: string,
+    mailTo: string,
+    templateValues: Map<string, string>,
+  ): Promise<any> {
+    if (!(await this.areWorkflowEmailNotificationsEnabled())) {
+      console.info('SIM PUSKAPA workflow email notifications are OFF; skipping workflow notification email.')
+      return
+    }
+
+    return this.sendNotificationNoReply(subject, mailTo, templateValues)
+  }
+
   // Workflow mail is strictly role/assignment-based and sent only to active @puskapa.org accounts.
   // A delivery failure must never roll back a transaction that has already been saved.
   private isEligibleWorkflowEmail(email: string | null | undefined): email is string {
