@@ -296,35 +296,6 @@ const AdvancePaymentStatement = ({ programDetail, aprDetail, totalFundReceived, 
       })
     }
 
-    // Check real payment greather than RF
-    let realPaymentGreaterThanRF = false
-
-    aprDetail.projects.map((project) =>
-      project.activities.map((activity, activityIndex) => {
-        if (realPaymentGreaterThanRF) return
-
-        activity.budgets.map((budget, index) => {
-          const underlayingBudget = budget.qty * budget.pkg_qty * budget.unit_cost_value
-          const realCalculation =
-            Number(getValues(`activities.${activityIndex}.budgets.${index}.qty`) || 0) *
-            Number(getValues(`activities.${activityIndex}.budgets.${index}.pkg_qty`) || 0) *
-            Number(getValues(`activities.${activityIndex}.budgets.${index}.unit_cost_value`) || 0)
-
-          if (realCalculation > underlayingBudget) {
-            realPaymentGreaterThanRF = true
-          }
-        })
-      }),
-    )
-
-    if (realPaymentGreaterThanRF) {
-      toast.warning('Unable to create APS, karena APS lebih besar dari RF', {
-        autoClose: 10000,
-      })
-      setLoadingButtonStatement((prev) => ({ ...prev, submitPayment: false }))
-      return false
-    }
-
     const statement = () => {
       // const REAL_PAYMENT = calculateTotalBudget(aprDetail)
       const REAL_PAYMENT = calculateTotalBudgetProcurement(watch('activities'))
