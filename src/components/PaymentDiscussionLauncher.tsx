@@ -29,6 +29,10 @@ export const PaymentDiscussionLauncher = ({ paymentRequestId }: Props) => {
   useEffect(() => {
     let mounted = true
 
+    setAccessChecked(false)
+    setHasAccess(false)
+    setConversation(null)
+
     if (!paymentRequestId) {
       setAccessChecked(true)
       setHasAccess(false)

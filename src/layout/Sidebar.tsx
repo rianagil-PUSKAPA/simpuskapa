@@ -19,6 +19,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { MessageCircle } from 'lucide-react'
+import { getRecentPaymentDiscussions } from '@/utils/paymentDiscussionApi'
 import { useEffect, useState } from 'react'
 import { getCookie, setCookie } from 'typescript-cookie'
 
@@ -46,6 +47,7 @@ export const Sidebar = ({ activeSidebar }: Props) => {
   const [personalizedNotifications, setPersonalizedNotifications] = useState<any>(null)
   // Same status filter/data as Finance > Payment Request > Pending tab.
   const [financePendingCount, setFinancePendingCount] = useState<number | null>(null)
+  const [recentChatUnreadCount, setRecentChatUnreadCount] = useState<number | null>(null)
   const canSeeFinancePending = checkIsItemExist(userLoggedinInformation?.role, [
     RoleDefinition.FINANCE_TEAM,
     RoleDefinition.HEAD_OF_FINANCE,
@@ -127,6 +129,31 @@ export const Sidebar = ({ activeSidebar }: Props) => {
       window.removeEventListener('focus', handleFocus)
     }
   }, [canSeeFinancePending])
+
+  useEffect(() => {
+    let mounted = true
+
+    const loadRecentChatUnread = async () => {
+      try {
+        const recentDiscussions = await getRecentPaymentDiscussions()
+        const unreadCount = (recentDiscussions || []).reduce(
+          (total, discussion) => total + Number(discussion.unread_count || 0),
+          0,
+        )
+        if (mounted) setRecentChatUnreadCount(unreadCount)
+      } catch {
+        // Recent Chat badge is supplementary and must not affect navigation.
+      }
+    }
+
+    loadRecentChatUnread()
+    const interval = window.setInterval(loadRecentChatUnread, 60000)
+
+    return () => {
+      mounted = false
+      window.clearInterval(interval)
+    }
+  }, [])
 
   const requisitionNotificationCount = Number(personalizedNotifications?.need_approval_rf_total || 0)
 
@@ -313,8 +340,11 @@ export const Sidebar = ({ activeSidebar }: Props) => {
                     activeSidebar === 'Recent Chat' && 'sim-modern-nav-active bg-primary-50 text-primary-700',
                   )}
                 >
-                  <span className="sim-modern-nav-inner">
-                    <MessageCircle className="h-4 w-4" /> Recent Chat
+                  <span className="flex min-w-0 flex-1 items-center justify-between">
+                    <span className="sim-modern-nav-inner">
+                      <MessageCircle className="h-4 w-4" /> Recent Chat
+                    </span>
+                    <SidebarNotificationBadge count={recentChatUnreadCount} />
                   </span>
                 </Link>
               </div>

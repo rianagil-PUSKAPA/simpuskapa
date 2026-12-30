@@ -20,20 +20,20 @@ export const RecentPaymentDiscussions = () => {
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
 
-  const load = async () => {
-    try {
-      const result = await getRecentPaymentDiscussions()
-      setItems(Array.isArray(result) ? result : [])
-      setErrorMessage('')
-    } catch (error) {
-      console.error('Could not load recent payment discussions:', error)
-      setErrorMessage('Recent Chat belum dapat dimuat. Silakan coba kembali.')
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
   useEffect(() => {
+    const load = async () => {
+      try {
+        const result = await getRecentPaymentDiscussions()
+        setItems(Array.isArray(result) ? result : [])
+        setErrorMessage('')
+      } catch (error) {
+        console.error('Could not load recent payment discussions:', error)
+        setErrorMessage('Recent Chat belum dapat dimuat. Silakan coba kembali.')
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
     load()
     const interval = window.setInterval(load, 30000)
     return () => window.clearInterval(interval)
