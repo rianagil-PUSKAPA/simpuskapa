@@ -30,6 +30,7 @@ import { EmployeeProfile } from '../types/metadata.dto'
 import { NotifType } from '../types/notification.dto'
 import { RoleDefinition } from '@/shared/role.access'
 import { UserRepository } from '../repositories/user.repository'
+import { RequisitionDiscussionService } from './requisition-discussion.service'
 
 @Injectable()
 export class RfServiceService {
@@ -45,7 +46,17 @@ export class RfServiceService {
     private employeeRepository: EmployeeRepository,
     private mailRepo: MailRepository,
     private userRepository: UserRepository,
+    private requisitionDiscussionService: RequisitionDiscussionService,
   ) {}
+
+  private async initializeRequisitionDiscussion(rfId: string): Promise<void> {
+    try {
+      await this.requisitionDiscussionService.ensureThreadForRequisitionForm(rfId)
+    } catch (error) {
+      // Discussion setup must never change the existing RF submit/approval flow.
+      console.error('Could not initialize Requisition Form discussion:', rfId, error)
+    }
+  }
 
   private getRfActionEmployeeId(actionBy: string | null | undefined): string | null {
     const parts = String(actionBy ?? '').split(':')
@@ -253,6 +264,7 @@ export class RfServiceService {
       deleted_at: null,
     })
 
+    await this.initializeRequisitionDiscussion(insertedRf.id)
     return insertedRf.id
   }
 
@@ -319,6 +331,7 @@ export class RfServiceService {
       deleted_at: null,
     })
 
+    await this.initializeRequisitionDiscussion(insertedRf.id)
     return insertedRf.id
   }
 
@@ -445,6 +458,7 @@ export class RfServiceService {
       deleted_at: null,
     })
 
+    await this.initializeRequisitionDiscussion(rfd.id)
     return rfd.id
   }
 
@@ -578,6 +592,7 @@ export class RfServiceService {
       deleted_at: null,
     })
 
+    await this.initializeRequisitionDiscussion(inserted.id)
     return inserted.id
   }
 

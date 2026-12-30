@@ -21,7 +21,7 @@ import {
   titleCase,
 } from '@/utils/globalHelper'
 import { resolveAuthToken, safeDecodeJwt } from '@/utils/ssrAuth'
-import { PaymentDiscussionLauncher } from '@/components/PaymentDiscussionLauncher'
+import { SubmissionDiscussionLauncher } from '@/components/SubmissionDiscussionLauncher'
 import { Log } from '@sdk'
 import axios from 'axios'
 import dayjs from 'dayjs'
@@ -1137,7 +1137,7 @@ export const TravelExpensesDetail = ({
           },
         ]}
       >
-        <PaymentDiscussionLauncher paymentRequestId={teDetail.id} />
+        <SubmissionDiscussionLauncher resourceType="PAYMENT_REQUEST" resourceId={teDetail.id} isSubmitted={Boolean(teDetail.requested_at)} />
         <div
           className="sim-modern-forms sim-modern-forms-payment"
           data-sim-print-ready={

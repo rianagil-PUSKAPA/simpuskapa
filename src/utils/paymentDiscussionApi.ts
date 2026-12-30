@@ -16,31 +16,29 @@ export type PaymentDiscussionParticipant = {
   role: string
 }
 
+export type DiscussionPreview = {
+  request_number: string
+  description?: string
+  program_name?: string
+  last_message_preview: string
+  last_message_sender: string
+  last_message_at: string
+  has_messages: boolean
+}
+
 export type PaymentDiscussionConversation = {
   id: string
-  payment_request_id: string
+  payment_request_id?: string
+  requisition_form_id?: string
+  resource_type?: string
   request_number: string
   description?: string
   payment_type?: string
+  rf_type?: string
   program_name: string
   participants: PaymentDiscussionParticipant[]
   messages: PaymentDiscussionMessage[]
   can_write: boolean
-}
-
-export type PaymentDiscussionRecentItem = {
-  id: string
-  payment_request_id: string
-  request_number: string
-  description?: string
-  payment_type?: string
-  program_name: string
-  last_message_preview: string
-  last_message_sender: string
-  last_message_at: string
-  unread_count: number
-  can_access: boolean
-  detail_url: string
 }
 
 async function paymentDiscussionRequest<T>(
@@ -72,8 +70,13 @@ async function paymentDiscussionRequest<T>(
 }
 
 export const getPaymentDiscussionAccess = (paymentRequestId: string) =>
-  paymentDiscussionRequest<{ can_access: boolean; can_write: boolean; thread_id: string; request_number: string }>(
+  paymentDiscussionRequest<{ can_access: boolean; can_write: boolean; thread_id?: string }>(
     `/v1/payment-discussions/${encodeURIComponent(paymentRequestId)}/access`,
+  )
+
+export const getPaymentDiscussionPreview = (paymentRequestId: string) =>
+  paymentDiscussionRequest<DiscussionPreview>(
+    `/v1/payment-discussions/${encodeURIComponent(paymentRequestId)}/preview`,
   )
 
 export const getPaymentDiscussion = (paymentRequestId: string) =>
@@ -88,5 +91,24 @@ export const sendPaymentDiscussionMessage = (paymentRequestId: string, message: 
     { message },
   )
 
-export const getRecentPaymentDiscussions = () =>
-  paymentDiscussionRequest<PaymentDiscussionRecentItem[]>('/v1/payment-discussions/recent')
+export const getRequisitionDiscussionAccess = (rfId: string) =>
+  paymentDiscussionRequest<{ can_access: boolean; can_write: boolean; thread_id?: string }>(
+    `/v1/requisition-discussions/${encodeURIComponent(rfId)}/access`,
+  )
+
+export const getRequisitionDiscussionPreview = (rfId: string) =>
+  paymentDiscussionRequest<DiscussionPreview>(
+    `/v1/requisition-discussions/${encodeURIComponent(rfId)}/preview`,
+  )
+
+export const getRequisitionDiscussion = (rfId: string) =>
+  paymentDiscussionRequest<PaymentDiscussionConversation>(
+    `/v1/requisition-discussions/${encodeURIComponent(rfId)}`,
+  )
+
+export const sendRequisitionDiscussionMessage = (rfId: string, message: string) =>
+  paymentDiscussionRequest<PaymentDiscussionMessage>(
+    `/v1/requisition-discussions/${encodeURIComponent(rfId)}/messages`,
+    'POST',
+    { message },
+  )

@@ -1,6 +1,6 @@
 /* eslint-disable tailwindcss/no-custom-classname */
 import { resolveAuthToken, safeDecodeJwt } from '@/utils/ssrAuth'
-import { PaymentDiscussionLauncher } from '@/components/PaymentDiscussionLauncher'
+import { SubmissionDiscussionLauncher } from '@/components/SubmissionDiscussionLauncher'
 import { SafeHtml } from '@/components/SafeHtml'
 import { cn } from '@/lib/utils'
 import { useDashboardContext } from '@/providers/DashboardProvider'
@@ -1203,7 +1203,7 @@ export const PaymentRequestDetail = ({
           },
         ]}
       >
-        <PaymentDiscussionLauncher paymentRequestId={prDetail.id} />
+        <SubmissionDiscussionLauncher resourceType="PAYMENT_REQUEST" resourceId={prDetail.id} isSubmitted={Boolean(prDetail.requested_at)} />
         <div
           className="sim-modern-forms sim-modern-forms-payment"
           data-sim-print-ready={

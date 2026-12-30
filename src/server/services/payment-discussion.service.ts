@@ -35,6 +35,10 @@ export class PaymentDiscussionService {
       throw new NotFoundException('Payment Request not found')
     }
 
+    if (!['payment-request', 'advance-payment-request', 'travel-expense', 'advance-payment-statement'].includes(payment.payment_type || '')) {
+      throw new BadRequestException('Discussion is not enabled for this payment type')
+    }
+
     if (!payment.requested_at || !payment.requested_by) {
       throw new BadRequestException('Discussion is available only after the Payment Request is submitted')
     }
@@ -160,13 +164,38 @@ export class PaymentDiscussionService {
   }
 
   async getAccess(paymentRequestId: string, userId: string) {
-    const { thread, payment } = await this.getAccessContext(paymentRequestId, userId)
+    try {
+      const { thread, payment } = await this.getAccessContext(paymentRequestId, userId)
+      return {
+        can_access: true,
+        can_write: true,
+        thread_id: thread.id,
+        request_number: payment.request_number,
+      }
+    } catch (error) {
+      if (error instanceof ForbiddenException) return { can_access: false, can_write: false }
+      throw error
+    }
+  }
+
+  async getPreview(paymentRequestId: string) {
+    const payment = await this.getSubmittedPaymentRequest(paymentRequestId)
+    const thread = await this.prisma.payment_discussion_threads.findUnique({
+      where: { payment_request_id: paymentRequestId },
+      include: { messages: { orderBy: { created_at: 'desc' }, take: 1 } },
+    })
+    const lastMessage = thread?.messages?.[0]
 
     return {
-      can_access: true,
-      can_write: true,
-      thread_id: thread.id,
+      payment_request_id: payment.id,
       request_number: payment.request_number,
+      description: payment.description,
+      payment_type: payment.payment_type,
+      program_name: payment.requisition_form?.programs?.program_name || '',
+      last_message_preview: lastMessage?.body?.slice(0, 160) || '',
+      last_message_sender: lastMessage?.sender_name_snapshot || '',
+      last_message_at: lastMessage?.created_at || thread?.created_at || payment.requested_at,
+      has_messages: Boolean(lastMessage),
     }
   }
 
@@ -323,61 +352,5 @@ export class PaymentDiscussionService {
     }
   }
 
-  async getRecentDiscussions(userId: string) {
-    const employees = await this.employeeRepository.getEmployeeByUserId(userId)
-    const employeeId = employees?.[0]?.id || null
 
-    const threads = await this.prisma.payment_discussion_threads.findMany({
-      orderBy: { updated_at: 'desc' },
-      take: 100,
-      include: {
-        payment_request: {
-          include: {
-            requisition_form: {
-              include: {
-                programs: true,
-              },
-            },
-          },
-        },
-        participants: true,
-        messages: {
-          orderBy: { created_at: 'desc' },
-          take: 1,
-        },
-      },
-    })
-
-    return threads.map((thread) => {
-      const payment = thread.payment_request
-      const currentParticipant = thread.participants.find(
-        (participant) => participant.employee_id === employeeId,
-      )
-      const lastMessage = thread.messages[0]
-      const hasUnread =
-        !!currentParticipant &&
-        !!lastMessage &&
-        lastMessage.sender_employee_id !== employeeId &&
-        (!currentParticipant.last_read_at ||
-          currentParticipant.last_read_at.getTime() < lastMessage.created_at.getTime())
-
-      return {
-        id: thread.id,
-        payment_request_id: payment.id,
-        request_number: payment.request_number,
-        description: payment.description,
-        payment_type: payment.payment_type,
-        program_name: payment.requisition_form?.programs?.program_name || '',
-        last_message_preview: lastMessage?.body?.slice(0, 160) || '',
-        last_message_sender: lastMessage?.sender_name_snapshot || '',
-        last_message_at: lastMessage?.created_at || thread.created_at,
-        unread_count: hasUnread ? 1 : 0,
-        can_access: !!currentParticipant,
-        detail_url: this.getPaymentRequestUrl(payment.id, payment.payment_type).replace(
-          'https://sim.puskapa.org',
-          '',
-        ),
-      }
-    })
-  }
 }

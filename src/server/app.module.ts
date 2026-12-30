@@ -49,6 +49,8 @@ import { AarController } from './controllers/aar.controller'
 import { AarService } from './services/aar.service'
 import { PaymentDiscussionController } from './controllers/payment-discussion.controller'
 import { PaymentDiscussionService } from './services/payment-discussion.service'
+import { RequisitionDiscussionController } from './controllers/requisition-discussion.controller'
+import { RequisitionDiscussionService } from './services/requisition-discussion.service'
 
 @Module({
   imports: [],
@@ -67,6 +69,7 @@ import { PaymentDiscussionService } from './services/payment-discussion.service'
     PRController,
     AarController,
     PaymentDiscussionController,
+    RequisitionDiscussionController,
   ],
   providers: [
     UserRepository,
@@ -102,6 +105,7 @@ import { PaymentDiscussionService } from './services/payment-discussion.service'
     MailRepository,
     AarService,
     PaymentDiscussionService,
+    RequisitionDiscussionService,
   ],
 })
 export class AppModule implements NestModule {
@@ -133,6 +137,7 @@ export class AppModule implements NestModule {
         FileController,
         AarController,
         PaymentDiscussionController,
+        RequisitionDiscussionController,
       )
   }
 }

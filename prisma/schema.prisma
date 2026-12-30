@@ -411,6 +411,7 @@ model requisition_form {
   closed_at                            DateTime?
   closed_by                            String?           @db.VarChar(55)
   has_retur                            Boolean?
+  discussion_thread requisition_discussion_threads?
 }
 
 model tax_tier {
@@ -573,6 +574,42 @@ model payment_discussion_messages {
   body                 String                     @db.Text
   created_at           DateTime                   @default(now())
   thread               payment_discussion_threads @relation(fields: [thread_id], references: [id], onDelete: Cascade)
+
+  @@index([thread_id, created_at])
+}
+
+
+model requisition_discussion_threads {
+  id                 String                                @id @default(uuid()) @db.VarChar(55)
+  requisition_form_id String                               @unique @db.VarChar(55)
+  requisition_form    requisition_form                     @relation(fields: [requisition_form_id], references: [id], onDelete: Cascade)
+  created_at          DateTime                              @default(now())
+  updated_at          DateTime                              @updatedAt
+  participants        requisition_discussion_participants[]
+  messages            requisition_discussion_messages[]
+}
+
+model requisition_discussion_participants {
+  id            String                          @id @default(uuid()) @db.VarChar(55)
+  thread_id     String                          @db.VarChar(55)
+  employee_id   String                          @db.VarChar(55)
+  role_snapshot String                          @db.VarChar(120)
+  created_at    DateTime                        @default(now())
+  last_read_at  DateTime?
+  thread        requisition_discussion_threads  @relation(fields: [thread_id], references: [id], onDelete: Cascade)
+
+  @@unique([thread_id, employee_id])
+  @@index([employee_id])
+}
+
+model requisition_discussion_messages {
+  id                   String                         @id @default(uuid()) @db.VarChar(55)
+  thread_id            String                         @db.VarChar(55)
+  sender_employee_id   String                         @db.VarChar(55)
+  sender_name_snapshot String                         @db.VarChar(255)
+  body                 String                         @db.Text
+  created_at           DateTime                       @default(now())
+  thread               requisition_discussion_threads @relation(fields: [thread_id], references: [id], onDelete: Cascade)
 
   @@index([thread_id, created_at])
 }

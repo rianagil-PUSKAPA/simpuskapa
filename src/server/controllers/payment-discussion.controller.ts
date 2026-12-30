@@ -15,18 +15,6 @@ import { PaymentDiscussionService } from '../services/payment-discussion.service
 export class PaymentDiscussionController {
   constructor(private readonly discussionService: PaymentDiscussionService) {}
 
-  @Get('/v1/payment-discussions/recent')
-  @ApiOperation({ summary: 'Get recent Payment Request discussions' })
-  @ApiOkResponse({ type: HttpBaseResponse })
-  async getRecent(@Req() request: Request, @Res() response: Response): Promise<Response> {
-    const userClaims = JSON.parse(request.headers.authorization)
-    const discussions = await this.discussionService.getRecentDiscussions(userClaims['id'])
-
-    return response
-      .status(HttpStatus.OK)
-      .send(new HttpBaseResponse('Recent Payment Discussions', discussions))
-  }
-
   @Get('/v1/payment-discussions/:paymentRequestId/access')
   @ApiOperation({ summary: 'Check access to a Payment Request discussion' })
   @ApiOkResponse({ type: HttpBaseResponse })
@@ -39,6 +27,17 @@ export class PaymentDiscussionController {
     const access = await this.discussionService.getAccess(paymentRequestId, userClaims['id'])
 
     return response.status(HttpStatus.OK).send(new HttpBaseResponse('Discussion access', access))
+  }
+
+  @Get('/v1/payment-discussions/:paymentRequestId/preview')
+  @ApiOperation({ summary: 'Get the latest-message preview for a submitted Payment Request' })
+  @ApiOkResponse({ type: HttpBaseResponse })
+  async getPreview(
+    @Param('paymentRequestId') paymentRequestId: string,
+    @Res() response: Response,
+  ): Promise<Response> {
+    const preview = await this.discussionService.getPreview(paymentRequestId)
+    return response.status(HttpStatus.OK).send(new HttpBaseResponse('Discussion preview', preview))
   }
 
   @Get('/v1/payment-discussions/:paymentRequestId')
