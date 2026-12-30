@@ -32,6 +32,7 @@ export const PaymentDiscussionLauncher = ({ paymentRequestId }: Props) => {
   useEffect(() => {
     let mounted = true
 
+    autoOpenHandled.current = false
     setAccessChecked(false)
     setHasAccess(false)
     setConversation(null)
