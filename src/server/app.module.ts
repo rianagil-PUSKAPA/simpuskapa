@@ -47,6 +47,8 @@ import { MailRepository } from './repositories/mail.repository'
 import { MailTransporter } from './commands/mail.transporter'
 import { AarController } from './controllers/aar.controller'
 import { AarService } from './services/aar.service'
+import { PaymentDiscussionController } from './controllers/payment-discussion.controller'
+import { PaymentDiscussionService } from './services/payment-discussion.service'
 
 @Module({
   imports: [],
@@ -64,6 +66,7 @@ import { AarService } from './services/aar.service'
     RFController,
     PRController,
     AarController,
+    PaymentDiscussionController,
   ],
   providers: [
     UserRepository,
@@ -98,6 +101,7 @@ import { AarService } from './services/aar.service'
     PRRepository,
     MailRepository,
     AarService,
+    PaymentDiscussionService,
   ],
 })
 export class AppModule implements NestModule {

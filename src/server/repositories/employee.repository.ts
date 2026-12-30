@@ -99,6 +99,47 @@ export class EmployeeRepository {
       },
     })
   }
+  async getActiveFinanceMembers(): Promise<any[]> {
+    const employees = await this.prisma.employee.findMany({
+      where: {
+        deleted_at: null,
+        user: {
+          is: {
+            deleted_at: null,
+            status: true,
+          },
+        },
+        employee_contracts: {
+          some: {
+            deleted_at: null,
+          },
+        },
+      },
+      include: {
+        employee_contracts: {
+          where: { deleted_at: null },
+          orderBy: { contract_started: 'desc' },
+          take: 1,
+        },
+        user: {
+          select: {
+            email: true,
+            status: true,
+            deleted_at: true,
+          },
+        },
+      },
+    })
+
+    return employees.filter(
+      (employee) =>
+        employee.employee_contracts[0]?.department === 'Finance' &&
+        employee.user?.status === true &&
+        !employee.user?.deleted_at &&
+        /^[^\s@]+@puskapa\.org$/i.test(employee.user?.email || ''),
+    )
+  }
+
   async getEmployeeByIdSimple(id: string): Promise<Employee | null> {
     return this.prisma.employee.findFirst({
       where: { id: id },

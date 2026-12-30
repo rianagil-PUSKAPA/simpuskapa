@@ -17,6 +17,7 @@ import { PRRepository } from '../repositories/pr.repository'
 import { UserRepository } from '../repositories/user.repository'
 import { NotifType } from '../types/notification.dto'
 import { MailRepository } from '../repositories/mail.repository'
+import { PaymentDiscussionService } from './payment-discussion.service'
 import {
   CalculationTaxParam,
   CalculationTaxResult,
@@ -55,7 +56,17 @@ export class PRServiceService {
     private userRepository: UserRepository,
     private notifRepo: NotificationRepository,
     private mailRepo: MailRepository,
+    private paymentDiscussionService: PaymentDiscussionService,
   ) {}
+
+  private async initializePaymentDiscussion(paymentRequestId: string): Promise<void> {
+    try {
+      await this.paymentDiscussionService.ensureThreadForPaymentRequest(paymentRequestId)
+    } catch (error) {
+      // Discussion setup must never change the existing Payment Request submit/approval flow.
+      console.error('Could not initialize Payment Request discussion:', paymentRequestId, error)
+    }
+  }
 
   private getPaymentRequestLabel(paymentType?: string): string {
     return (
@@ -654,6 +665,7 @@ export class PRServiceService {
             deleted_at: null,
           })
 
+          await this.initializePaymentDiscussion(inserted.id)
           await this.notifyPaymentRequester(inserted.id, 'submitted')
 
           return inserted.id
@@ -741,6 +753,7 @@ export class PRServiceService {
       })
       await this.notifRepo.resolveNotif(inserted.requested_by, inserted.rf_id, NotifType.ACTION_REQUISITION_FORM)
 
+      await this.initializePaymentDiscussion(inserted.id)
       await this.notifyPaymentRequester(inserted.id, 'submitted')
 
       return inserted.id
@@ -2373,6 +2386,7 @@ ${
           }
           await this.sendPaymentRequestEmailToFinance(inserted.id)
 
+          await this.initializePaymentDiscussion(inserted.id)
           await this.notifyPaymentRequester(inserted.id, 'submitted')
 
           return inserted.id
@@ -2433,6 +2447,7 @@ ${
         })
       }
       await this.sendPaymentRequestEmailToFinance(inserted.id)
+      await this.initializePaymentDiscussion(inserted.id)
       await this.notifyPaymentRequester(inserted.id, 'submitted')
       return inserted.id
     }
