@@ -1,5 +1,6 @@
 /* eslint-disable tailwindcss/no-custom-classname */
 import { resolveAuthToken, safeDecodeJwt } from '@/utils/ssrAuth'
+import { PaymentDiscussionLauncher } from '@/components/PaymentDiscussionLauncher'
 import { SafeHtml } from '@/components/SafeHtml'
 import { cn } from '@/lib/utils'
 import { useDashboardContext } from '@/providers/DashboardProvider'
@@ -921,6 +922,7 @@ export const AdvancePaymentStatementDetail = ({
           },
         ]}
       >
+        <PaymentDiscussionLauncher paymentRequestId={aprDetail.id} />
         <div
           className="sim-modern-forms sim-modern-forms-payment"
           data-sim-print-ready={

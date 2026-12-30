@@ -21,6 +21,7 @@ import {
   titleCase,
 } from '@/utils/globalHelper'
 import { resolveAuthToken, safeDecodeJwt } from '@/utils/ssrAuth'
+import { PaymentDiscussionLauncher } from '@/components/PaymentDiscussionLauncher'
 import { Log } from '@sdk'
 import axios from 'axios'
 import dayjs from 'dayjs'
@@ -1136,6 +1137,7 @@ export const TravelExpensesDetail = ({
           },
         ]}
       >
+        <PaymentDiscussionLauncher paymentRequestId={teDetail.id} />
         <div
           className="sim-modern-forms sim-modern-forms-payment"
           data-sim-print-ready={
