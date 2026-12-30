@@ -105,7 +105,7 @@ export const RecentPaymentDiscussions = () => {
         return item.can_access ? (
           <Link
             key={item.id}
-            href={item.detail_url}
+            href={`${item.detail_url}?openDiscussion=1`}
             className="block rounded-xl border border-gray-200 bg-white p-4 transition hover:border-primary-300 hover:shadow-sm sm:p-5"
           >
             {content}

@@ -8,6 +8,7 @@ import {
   sendPaymentDiscussionMessage,
 } from '@/utils/paymentDiscussionApi'
 import { MessageCircle, Send } from 'lucide-react'
+import { useRouter } from 'next/router'
 import { FormEvent, useEffect, useRef, useState } from 'react'
 
 type Props = {
@@ -16,6 +17,8 @@ type Props = {
 
 export const PaymentDiscussionLauncher = ({ paymentRequestId }: Props) => {
   const { userLoggedinInformation } = useDashboardContext()
+  const router = useRouter()
+  const autoOpenHandled = useRef(false)
   const [accessChecked, setAccessChecked] = useState(false)
   const [hasAccess, setHasAccess] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
@@ -57,6 +60,26 @@ export const PaymentDiscussionLauncher = ({ paymentRequestId }: Props) => {
       mounted = false
     }
   }, [paymentRequestId])
+
+  useEffect(() => {
+    if (
+      !paymentRequestId ||
+      !accessChecked ||
+      !hasAccess ||
+      router.query.openDiscussion !== '1' ||
+      autoOpenHandled.current
+    ) {
+      return
+    }
+
+    autoOpenHandled.current = true
+    setIsOpen(true)
+    setIsLoading(true)
+    getPaymentDiscussion(paymentRequestId)
+      .then(setConversation)
+      .catch(() => setErrorMessage('Percakapan belum dapat dimuat. Silakan coba kembali.'))
+      .finally(() => setIsLoading(false))
+  }, [paymentRequestId, accessChecked, hasAccess, router.query.openDiscussion])
 
   const loadConversation = async () => {
     if (!paymentRequestId) return
