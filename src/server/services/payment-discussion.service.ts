@@ -106,11 +106,38 @@ export class PaymentDiscussionService {
     const employees = await this.employeeRepository.getEmployeeByUserId(userId)
     const employee = employees?.[0]
 
-    if (!employee) {
+    if (
+      !employee ||
+      employee.deleted_at ||
+      employee.user?.deleted_at ||
+      employee.user?.status !== true
+    ) {
       throw new ForbiddenException('An active employee profile is required to access this discussion')
     }
 
     const payment = await this.getSubmittedPaymentRequest(paymentRequestId)
+
+    // Once created, the participant list is immutable. A later Project Manager or
+    // Finance roster change must not silently grant or revoke access to old messages.
+    const existingThread = await this.prisma.payment_discussion_threads.findUnique({
+      where: { payment_request_id: paymentRequestId },
+      include: { participants: true },
+    })
+
+    if (existingThread) {
+      const isStoredParticipant = existingThread.participants.some(
+        (participant) => participant.employee_id === employee.id,
+      )
+
+      if (!isStoredParticipant) {
+        throw new ForbiddenException('You are not a participant in this Payment Request discussion')
+      }
+
+      return { employee, payment, thread: existingThread }
+    }
+
+    // Legacy submitted requests without a chat thread get a one-time participant snapshot
+    // when an eligible requester, Finance member, or assigned manager first opens the chat.
     const participantSnapshot = await this.getParticipantSnapshot(payment)
 
     if (!participantSnapshot.some((participant) => participant.employee_id === employee.id)) {
@@ -118,6 +145,16 @@ export class PaymentDiscussionService {
     }
 
     const thread = await this.createThreadIfMissing(paymentRequestId, participantSnapshot)
+    const storedParticipant = await this.prisma.payment_discussion_participants.findFirst({
+      where: {
+        thread_id: thread.id,
+        employee_id: employee.id,
+      },
+    })
+
+    if (!storedParticipant) {
+      throw new ForbiddenException('You are not a participant in this Payment Request discussion')
+    }
 
     return { employee, payment, thread }
   }
