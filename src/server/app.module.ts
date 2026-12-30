@@ -132,6 +132,7 @@ export class AppModule implements NestModule {
         MetadataController,
         FileController,
         AarController,
+        PaymentDiscussionController,
       )
   }
 }
